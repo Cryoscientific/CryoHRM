@@ -45,7 +45,12 @@ public class DepartmentController {
 
     @PutMapping("/{id}")
     public DepartmentResponse update(@PathVariable String id,
-                                     @Valid @RequestBody DepartmentRequest request) {
+                                     @Valid @RequestBody DepartmentRequest request,
+                                     @AuthenticationPrincipal UserPrincipal actor) {
+        Optional<Set<String>> scoped = departmentService.resolveScopedDepartmentIds(actor);
+        if (scoped.isPresent() && !scoped.get().contains(id)) {
+            throw ApiException.forbidden("You can only update departments assigned to you.");
+        }
         return departmentService.update(id, request);
     }
 

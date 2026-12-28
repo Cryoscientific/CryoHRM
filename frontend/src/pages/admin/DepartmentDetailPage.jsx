@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Printer, Download, Crown, Users, Clock, Coffee } from 'lucide-react';
+import { ArrowLeft, Printer, Download, Crown, Users, Clock, Coffee, Pencil, ShieldCheck } from 'lucide-react';
 import {
   ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
-import { reportApi } from '../../api/services';
+import { departmentApi, employeeApi, reportApi } from '../../api/services';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { PageLoader, Badge, StatCard, EmptyState } from '../../components/Ui';
+import { Modal, PageLoader, Badge, StatCard, EmptyState } from '../../components/Ui';
 import { ReportHeader, COMPANY_NAME, COMPANY_ADDRESS } from '../../components/ReportHeader';
 import { downloadCsvFile, printReportPage } from '../../native/fileActions';
 
@@ -48,12 +49,50 @@ function decimalHoursToHmm(decimal) {
 
 export function DepartmentDetailPage() {
   const { id } = useParams();
+  const { isHrAdmin, isManager } = useAuth();
+  const canEditLeadership = isHrAdmin || isManager;
   const initial = defaultRange();
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [allEmployees, setAllEmployees] = useState([]);
+  const [leadForm, setLeadForm] = useState({ headEmployeeId: '', managerEmployeeId: '' });
+  const [savingLead, setSavingLead] = useState(false);
   const { showToast } = useToast();
+
+  async function openEditLeadership() {
+    setLeadForm({
+      headEmployeeId: report?.headEmployeeId || '',
+      managerEmployeeId: report?.managerEmployeeId || '',
+    });
+    setEditOpen(true);
+    try {
+      setAllEmployees(await employeeApi.list());
+    } catch {
+      // Keep modal usable with manual Employee ID entry
+    }
+  }
+
+  async function saveLeadership(e) {
+    e.preventDefault();
+    setSavingLead(true);
+    try {
+      await departmentApi.update(id, {
+        name: report.departmentName,
+        headEmployeeId: leadForm.headEmployeeId.trim(),
+        managerEmployeeId: leadForm.managerEmployeeId.trim(),
+      });
+      showToast('Department leadership updated.', 'success');
+      setEditOpen(false);
+      await load();
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not update leadership.'), 'error');
+    } finally {
+      setSavingLead(false);
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -86,12 +125,17 @@ export function DepartmentDetailPage() {
           <div>
             <h1 className="text-2xl font-bold text-cryo-950">{report.departmentName}</h1>
             <p className="text-xs text-slate-500">
-              Team Leader: <strong>{report.headName}</strong> · Click any employee row to view their full profile & attendance report.
+              Team Leader: <strong>{report.headName}</strong> · Manager: <strong>{report.managerName || 'Unassigned'}</strong> · Click any employee row to view their full profile & attendance report.
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canEditLeadership && (
+            <button type="button" onClick={openEditLeadership} className="btn-secondary">
+              <Pencil className="h-4 w-4" /> Edit Lead / Manager
+            </button>
+          )}
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input w-auto" />
           <span className="text-xs text-slate-500 font-medium">to</span>
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input w-auto" />
@@ -101,6 +145,46 @@ export function DepartmentDetailPage() {
           <button type="button" onClick={() => printReportPage(`${report.departmentName}_Attendance_${report.from}_to_${report.to}`)} className="btn-primary">
             <Printer className="h-4 w-4" /> Download PDF
           </button>
+        </div>
+      </div>
+
+      {/* Department Leadership Display (hidden in PDF print) */}
+      <div className="no-print grid gap-4 sm:grid-cols-2">
+        <div className="card p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="rounded-xl bg-cyan-50 border border-cyan-200 p-2.5 text-cyan-700 shrink-0">
+              <Crown className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Team Leader (Step 1 Leave Approver)</p>
+              <p className="text-sm font-bold text-cryo-950 truncate">
+                {report.headEmployeeId ? `${report.headName} (${report.headEmployeeId})` : 'Unassigned'}
+              </p>
+            </div>
+          </div>
+          {canEditLeadership && (
+            <button type="button" onClick={openEditLeadership} className="text-xs font-semibold text-sky-700 hover:underline shrink-0">
+              Change
+            </button>
+          )}
+        </div>
+        <div className="card p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="rounded-xl bg-sky-50 border border-sky-200 p-2.5 text-sky-700 shrink-0">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Manager (Step 2 Final Approver)</p>
+              <p className="text-sm font-bold text-cryo-950 truncate">
+                {report.managerEmployeeId ? `${report.managerName} (${report.managerEmployeeId})` : 'Unassigned'}
+              </p>
+            </div>
+          </div>
+          {canEditLeadership && (
+            <button type="button" onClick={openEditLeadership} className="text-xs font-semibold text-sky-700 hover:underline shrink-0">
+              Change
+            </button>
+          )}
         </div>
       </div>
 
@@ -225,6 +309,57 @@ export function DepartmentDetailPage() {
           </div>
         </div>
       </div>
+      {/* Assign / Change Team Leader & Manager Modal */}
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title={`Team Leader & Manager — ${report.departmentName}`}
+      >
+        <form onSubmit={saveLeadership} className="space-y-4">
+          <div>
+            <label htmlFor="detailHeadId" className="block text-sm font-medium text-cryo-900 mb-1">
+              Team Leader ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Department Head)</span>
+            </label>
+            <input
+              id="detailHeadId"
+              list="dept-detail-emp-options"
+              className="input font-mono uppercase"
+              placeholder="Leave blank to unassign (e.g., CSS-001)"
+              value={leadForm.headEmployeeId}
+              onChange={(e) => setLeadForm({ ...leadForm, headEmployeeId: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="detailManagerId" className="block text-sm font-medium text-cryo-900 mb-1">
+              Manager ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Manager)</span>
+            </label>
+            <input
+              id="detailManagerId"
+              list="dept-detail-emp-options"
+              className="input font-mono uppercase"
+              placeholder="Leave blank to unassign (e.g., CSS-002)"
+              value={leadForm.managerEmployeeId}
+              onChange={(e) => setLeadForm({ ...leadForm, managerEmployeeId: e.target.value })}
+            />
+          </div>
+          <datalist id="dept-detail-emp-options">
+            {allEmployees.map((emp) => (
+              <option key={emp.id} value={emp.employeeId}>
+                {emp.fullName} ({emp.designation || 'Staff'})
+              </option>
+            ))}
+          </datalist>
+          <p className="text-xs text-slate-500">
+            Leave approval order: <strong>Team Leader (Step 1)</strong> → <strong>Manager (Step 2)</strong>.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setEditOpen(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={savingLead} className="btn-primary">
+              {savingLead ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

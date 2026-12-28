@@ -212,7 +212,15 @@ public class ReportController {
         long deptAvgWorkMins = deptWorkSamples > 0 ? Math.round((double) deptTotalWorkMins / deptWorkSamples) : 0;
 
         String headName = headId != null
-                ? members.stream().filter(m -> headId.equals(m.getEmployeeId())).map(Employee::getFullName).findFirst().orElse(headId)
+                ? members.stream().filter(m -> headId.equals(m.getEmployeeId())).map(Employee::getFullName).findFirst()
+                    .or(() -> employeeRepository.findByEmployeeId(headId).map(Employee::getFullName))
+                    .orElse(headId)
+                : "Unassigned";
+        String managerId = dept.getManagerEmployeeId();
+        String managerName = managerId != null
+                ? members.stream().filter(m -> managerId.equals(m.getEmployeeId())).map(Employee::getFullName).findFirst()
+                    .or(() -> employeeRepository.findByEmployeeId(managerId).map(Employee::getFullName))
+                    .orElse(managerId)
                 : "Unassigned";
 
         Map<String, Object> summary = new LinkedHashMap<>();
@@ -233,6 +241,8 @@ public class ReportController {
         res.put("departmentCode", dept.getCode());
         res.put("headEmployeeId", headId);
         res.put("headName", headName);
+        res.put("managerEmployeeId", managerId);
+        res.put("managerName", managerName);
         res.put("from", start.toString());
         res.put("to", end.toString());
         res.put("periodLabel", start.format(PERIOD_FMT) + " - " + end.format(PERIOD_FMT));

@@ -103,6 +103,11 @@ public class SecurityConfig {
                                 "/api/leaves/employee-quota/**"
                         ).hasAnyRole("HR_ADMIN", "MANAGER", "DEPARTMENT_HEAD")
 
+                        // Department leadership assignment (Team Leader / Manager) allowed for HR_ADMIN & MANAGER (scoped in controller)
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/departments/**"
+                        ).hasAnyRole("HR_ADMIN", "MANAGER")
+
                         // Attendance processing allowed for HR_ADMIN & MANAGER (manual override stays HR_ADMIN only)
                         .requestMatchers(HttpMethod.POST,
                                 "/api/attendance/process"
