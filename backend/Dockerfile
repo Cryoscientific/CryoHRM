@@ -1,21 +1,37 @@
-# --- Stage 1: Build Spring Boot JAR with Java 21 ---
-FROM eclipse-temurin:21-jdk-alpine AS build
-WORKDIR /app
+# ==============================================================================
+# CryoHRM — Single Combined Docker Image (React Frontend + Spring Boot Backend)
+# Build from repository root:  docker build -t cryohrm .
+# ==============================================================================
 
-COPY pom.xml mvnw ./
-COPY .mvn .mvn
-RUN chmod +x mvnw
-RUN ./mvnw -B dependency:go-offline
+# --- Stage 1: Build React + Vite frontend into static assets ---
+FROM node:22-alpine AS frontend-build
+WORKDIR /frontend
 
-COPY src src
-RUN ./mvnw -B clean package -DskipTests
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
 
-# --- Stage 2: Minimal JRE runtime (non-root user) ---
+COPY frontend/ ./
+# Same-origin /api because Spring Boot serves the frontend directly (zero CORS!)
+ENV VITE_API_BASE_URL=/api
+RUN npm run build
+
+# --- Stage 2: Bundle frontend dist/ into Spring Boot JAR (pre-installed Maven) ---
+FROM maven:3.9-eclipse-temurin-21-alpine AS backend-build
+WORKDIR /backend
+
+COPY backend/pom.xml ./
+RUN mvn -B dependency:go-offline
+
+COPY backend/src src
+COPY --from=frontend-build /frontend/dist src/main/resources/static
+RUN mvn -B clean package -DskipTests
+
+# --- Stage 3: Minimal non-root Java 21 runtime ---
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S cryohrm && adduser -S cryohrm -G cryohrm
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=backend-build /backend/target/*.jar app.jar
 RUN chown cryohrm:cryohrm app.jar
 USER cryohrm
 
