@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const RENDER_API_URL = 'https://hrm-1e2n.onrender.com/api';
+const RENDER_API_URL = 'https://cryohrm.onrender.com/api';
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],

@@ -3,6 +3,7 @@
   "appName": "CryoHRM",
   "webDir": "dist",
   "server": {
+    "url": "https://cryohrm.onrender.com",
     "androidScheme": "https",
     "cleartext": false
   },
