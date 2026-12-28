@@ -13,9 +13,12 @@ COPY frontend/ ./
 ENV VITE_API_BASE_URL=/api
 RUN npm run build
 
-# --- Stage 2: Bundle frontend dist/ into Spring Boot JAR (pre-installed Maven) ---
+# --- Stage 2: Bundle frontend dist/ into Spring Boot JAR ---
 FROM maven:3.9-eclipse-temurin-21-alpine AS backend-build
 WORKDIR /backend
+
+# Use Google's official Maven Central mirror to avoid 429 rate limits on shared CI IPs
+RUN mkdir -p /root/.m2 && printf '<settings><mirrors><mirror><id>gcs-central</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2/</url></mirror></mirrors></settings>\n' > /root/.m2/settings.xml
 
 COPY backend/pom.xml ./
 RUN mvn -B dependency:go-offline
