@@ -20,6 +20,8 @@ public record DepartmentRequest(
 
         String headEmployeeId,
 
+        String managerEmployeeId,
+
         Boolean active
 ) {
 }

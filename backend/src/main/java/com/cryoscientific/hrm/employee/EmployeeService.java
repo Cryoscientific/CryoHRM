@@ -227,9 +227,14 @@ public class EmployeeService {
             deviceUserRepository.save(du);
         }
 
-        // Clear department head assignment if this employee led any department
+        // Clear department head & manager assignments if this employee led or managed any department
         for (Department dept : departmentRepository.findByHeadEmployeeId(empId)) {
             dept.setHeadEmployeeId(null);
+            dept.setUpdatedAt(Instant.now());
+            departmentRepository.save(dept);
+        }
+        for (Department dept : departmentRepository.findByManagerEmployeeId(empId)) {
+            dept.setManagerEmployeeId(null);
             dept.setUpdatedAt(Instant.now());
             departmentRepository.save(dept);
         }

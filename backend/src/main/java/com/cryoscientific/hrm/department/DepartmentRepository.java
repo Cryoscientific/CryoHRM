@@ -16,6 +16,10 @@ public interface DepartmentRepository extends MongoRepository<Department, String
 
     boolean existsByHeadEmployeeId(String headEmployeeId);
 
+    List<Department> findByManagerEmployeeId(String managerEmployeeId);
+
+    boolean existsByManagerEmployeeId(String managerEmployeeId);
+
     boolean existsByCode(String code);
 
     boolean existsByNameIgnoreCase(String name);

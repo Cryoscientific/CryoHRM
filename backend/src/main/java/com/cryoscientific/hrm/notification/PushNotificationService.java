@@ -116,10 +116,17 @@ public class PushNotificationService {
         // Always notify HR_ADMIN & MANAGER users
         deviceTokenRepository.findByRole(Role.HR_ADMIN).forEach(dt -> tokens.add(dt.getToken()));
         deviceTokenRepository.findByRole(Role.MANAGER).forEach(dt -> tokens.add(dt.getToken()));
-        // Also explicitly notify requester's assigned reportingManagerId
+        // Also explicitly notify requester's assigned reportingManagerId and department manager
         if (requester.getReportingManagerId() != null && !requester.getReportingManagerId().isBlank()) {
             deviceTokenRepository.findByEmployeeId(requester.getReportingManagerId())
                     .forEach(dt -> tokens.add(dt.getToken()));
+        }
+        if (requester.getDepartmentId() != null && !requester.getDepartmentId().isBlank()) {
+            departmentRepository.findById(requester.getDepartmentId())
+                    .map(Department::getManagerEmployeeId)
+                    .filter(mgrId -> mgrId != null && !mgrId.isBlank())
+                    .ifPresent(mgrId -> deviceTokenRepository.findByEmployeeId(mgrId)
+                            .forEach(dt -> tokens.add(dt.getToken())));
         }
 
         // Notify Department Team Lead when a regular employee applies (Step 1 approver)
@@ -166,6 +173,13 @@ public class PushNotificationService {
         deviceTokenRepository.findByRole(Role.MANAGER).forEach(dt -> mgrTokens.add(dt.getToken()));
         if (requester != null && requester.getReportingManagerId() != null && !requester.getReportingManagerId().isBlank()) {
             deviceTokenRepository.findByEmployeeId(requester.getReportingManagerId()).forEach(dt -> mgrTokens.add(dt.getToken()));
+        }
+        if (requester != null && requester.getDepartmentId() != null && !requester.getDepartmentId().isBlank()) {
+            departmentRepository.findById(requester.getDepartmentId())
+                    .map(Department::getManagerEmployeeId)
+                    .filter(mgrId -> mgrId != null && !mgrId.isBlank())
+                    .ifPresent(mgrId -> deviceTokenRepository.findByEmployeeId(mgrId)
+                            .forEach(dt -> mgrTokens.add(dt.getToken())));
         }
         String name = (requester != null && requester.getFullName() != null) ? requester.getFullName() : lr.getInternalEmployeeId();
         sendAsync(

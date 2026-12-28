@@ -14,7 +14,7 @@ export function DepartmentsPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState({ name: '', headEmployeeId: '' });
+  const [form, setForm] = useState({ name: '', headEmployeeId: '', managerEmployeeId: '' });
   const { showToast } = useToast();
 
   async function load() {
@@ -34,7 +34,7 @@ export function DepartmentsPage() {
 
   function openCreate() {
     setEditingId(null);
-    setForm({ name: '', headEmployeeId: '' });
+    setForm({ name: '', headEmployeeId: '', managerEmployeeId: '' });
     setModalOpen(true);
   }
 
@@ -43,6 +43,7 @@ export function DepartmentsPage() {
     setForm({
       name: d.name || '',
       headEmployeeId: d.headEmployeeId || '',
+      managerEmployeeId: d.managerEmployeeId || '',
     });
     setModalOpen(true);
   }
@@ -52,6 +53,7 @@ export function DepartmentsPage() {
     const payload = {
       name: form.name.trim(),
       headEmployeeId: form.headEmployeeId.trim() || '',
+      managerEmployeeId: form.managerEmployeeId.trim() || '',
     };
     try {
       if (editingId) {
@@ -87,9 +89,11 @@ export function DepartmentsPage() {
             {isManager ? 'Departments' : 'My Department'}
           </h1>
           <p className="text-sm text-slate-500">
-            {isManager
-              ? 'Assign a Department Lead ID to promote them as Department Head for their team.'
-              : 'Details of the department assigned under your leadership.'}
+            {isHrAdmin
+              ? 'Assign a Department Lead (Team Leader) and a Manager (can manage one or more departments).'
+              : isManager
+                ? 'Departments assigned under your management.'
+                : 'Details of the department assigned under your leadership.'}
           </p>
         </div>
         {isHrAdmin && (
@@ -109,6 +113,7 @@ export function DepartmentsPage() {
                 <tr>
                   <th className="px-5 py-3.5">Department</th>
                   <th className="px-5 py-3.5">Department Head / Lead</th>
+                  <th className="px-5 py-3.5">Manager</th>
                   <th className="px-5 py-3.5">Members</th>
                   <th className="px-5 py-3.5">Status</th>
                   {isHrAdmin && <th className="px-5 py-3.5 text-right">Actions</th>}
@@ -134,6 +139,20 @@ export function DepartmentsPage() {
                       ) : (
                         <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-0.5 font-medium">
                           No Lead Assigned
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      {d.managerEmployeeId ? (
+                        <div className="flex items-center gap-2">
+                          <Badge tone="blue">
+                            {d.managerEmployeeId}
+                          </Badge>
+                          <span className="text-sm font-medium text-slate-800">{d.managerName || ''}</span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-2.5 py-0.5 font-medium">
+                          Not Assigned
                         </span>
                       )}
                     </td>
@@ -191,7 +210,23 @@ export function DepartmentsPage() {
               ))}
             </datalist>
             <p className="mt-1 text-xs text-slate-500">
-              This employee will automatically get <strong>Department Head</strong> access to view their department's team, attendance, and leave requests.
+              This employee will automatically get <strong>Department Head</strong> access to view their department's team, attendance, and Step 1 leave approvals.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="deptManager" className="block text-sm font-medium text-cryo-900 mb-1">
+              Department Manager ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Manager)</span>
+            </label>
+            <input
+              id="deptManager"
+              list="dept-lead-options"
+              className="input font-mono uppercase"
+              placeholder="Select or enter Manager Employee ID (e.g., CSS-002)"
+              value={form.managerEmployeeId}
+              onChange={(e) => setForm({ ...form, managerEmployeeId: e.target.value })}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              A Manager can be assigned to one or more departments to view their stats and give final (Step 2) leave approval after the Team Leader.
             </p>
           </div>
           <div className="flex justify-end gap-2 pt-2">

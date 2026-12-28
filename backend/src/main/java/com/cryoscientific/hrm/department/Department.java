@@ -37,6 +37,9 @@ public class Department {
     // Links to Employee.employeeId (optional — a new dept may not have a head yet)
     private String headEmployeeId;
 
+    // Links to Employee.employeeId of the assigned Department Manager (optional — one manager can manage multiple departments)
+    private String managerEmployeeId;
+
     @Builder.Default
     private boolean active = true;
 

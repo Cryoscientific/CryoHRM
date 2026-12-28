@@ -35,7 +35,8 @@ public class DepartmentService {
             throw ApiException.conflict("Department code already exists: " + code);
         }
 
-        String headEmployeeId = normalizeAndValidateHead(request.headEmployeeId());
+        String headEmployeeId = normalizeAndValidateEmployeeId(request.headEmployeeId(), "Department Lead ID");
+        String managerEmployeeId = normalizeAndValidateEmployeeId(request.managerEmployeeId(), "Department Manager ID");
 
         Instant now = Instant.now();
         Department department = Department.builder()
@@ -43,6 +44,7 @@ public class DepartmentService {
                 .name(name)
                 .description(request.description())
                 .headEmployeeId(headEmployeeId)
+                .managerEmployeeId(managerEmployeeId)
                 .active(request.active() == null || request.active())
                 .createdAt(now)
                 .updatedAt(now)
@@ -51,6 +53,9 @@ public class DepartmentService {
         Department saved = departmentRepository.save(department);
         if (headEmployeeId != null) {
             promoteToDepartmentHead(headEmployeeId, saved.getId());
+        }
+        if (managerEmployeeId != null) {
+            promoteToManager(managerEmployeeId);
         }
         return enrich(saved);
     }
@@ -76,6 +81,7 @@ public class DepartmentService {
     public DepartmentResponse update(String id, DepartmentRequest request) {
         Department existing = getOrThrow(id);
         String previousHead = existing.getHeadEmployeeId();
+        String previousManager = existing.getManagerEmployeeId();
         String nextName = request.name().trim();
         String nextCode = (request.code() != null && !request.code().isBlank())
                 ? request.code().trim().toUpperCase(Locale.ROOT)
@@ -94,8 +100,12 @@ public class DepartmentService {
             existing.setDescription(request.description());
         }
         if (request.headEmployeeId() != null) {
-            String nextHead = normalizeAndValidateHead(request.headEmployeeId());
+            String nextHead = normalizeAndValidateEmployeeId(request.headEmployeeId(), "Department Lead ID");
             existing.setHeadEmployeeId(nextHead);
+        }
+        if (request.managerEmployeeId() != null) {
+            String nextManager = normalizeAndValidateEmployeeId(request.managerEmployeeId(), "Department Manager ID");
+            existing.setManagerEmployeeId(nextManager);
         }
         if (request.active() != null) {
             existing.setActive(request.active());
@@ -110,15 +120,25 @@ public class DepartmentService {
         if (previousHead != null && !previousHead.equals(saved.getHeadEmployeeId())) {
             demoteIfNoLongerHead(previousHead);
         }
+        if (saved.getManagerEmployeeId() != null && !saved.getManagerEmployeeId().equals(previousManager)) {
+            promoteToManager(saved.getManagerEmployeeId());
+        }
+        if (previousManager != null && !previousManager.equals(saved.getManagerEmployeeId())) {
+            demoteIfNoLongerManager(previousManager);
+        }
         return enrich(saved);
     }
 
     public void delete(String id) {
         Department existing = getOrThrow(id);
         String previousHead = existing.getHeadEmployeeId();
+        String previousManager = existing.getManagerEmployeeId();
         departmentRepository.delete(existing);
         if (previousHead != null) {
             demoteIfNoLongerHead(previousHead);
+        }
+        if (previousManager != null) {
+            demoteIfNoLongerManager(previousManager);
         }
     }
 
@@ -128,12 +148,27 @@ public class DepartmentService {
     }
 
     /**
-     * Returns Optional.empty() for HR_ADMIN and MANAGER (unrestricted access to all departments & records),
-     * or Optional.of(setOfDeptIds) for DEPARTMENT_HEAD (scoped strictly to the departments they lead).
+     * Returns:
+     * - Optional.empty() for HR_ADMIN and the standalone bootstrap MANAGER account (no linked employeeId).
+     * - Optional.of(deptIds) for an employee-linked MANAGER (scoped to all departments assigned via managerEmployeeId,
+     *   plus any they lead via headEmployeeId).
+     * - Optional.of(deptIds) for DEPARTMENT_HEAD (scoped strictly to the departments they lead).
      */
     public Optional<Set<String>> resolveScopedDepartmentIds(UserPrincipal actor) {
-        if (actor == null || actor.role() == Role.HR_ADMIN || actor.role() == Role.MANAGER) {
+        if (actor == null || actor.role() == Role.HR_ADMIN) {
             return Optional.empty();
+        }
+        if (actor.role() == Role.MANAGER) {
+            if (actor.employeeId() == null || actor.employeeId().isBlank()) {
+                return Optional.empty();
+            }
+            String empId = actor.employeeId().trim().toUpperCase(Locale.ROOT);
+            Set<String> deptIds = new LinkedHashSet<>();
+            departmentRepository.findByManagerEmployeeId(empId)
+                    .forEach(d -> deptIds.add(d.getId()));
+            departmentRepository.findByHeadEmployeeId(empId)
+                    .forEach(d -> deptIds.add(d.getId()));
+            return Optional.of(deptIds);
         }
         if (actor.role() == Role.DEPARTMENT_HEAD) {
             Set<String> deptIds = new LinkedHashSet<>();
@@ -152,15 +187,15 @@ public class DepartmentService {
         return Optional.of(Set.of());
     }
 
-    private String normalizeAndValidateHead(String rawHeadId) {
-        if (rawHeadId == null || rawHeadId.isBlank()) {
+    private String normalizeAndValidateEmployeeId(String rawId, String fieldLabel) {
+        if (rawId == null || rawId.isBlank()) {
             return null;
         }
-        String headId = rawHeadId.trim().toUpperCase(Locale.ROOT);
-        if (!employeeRepository.existsByEmployeeId(headId)) {
-            throw ApiException.badRequest("No employee found with Department Lead ID: " + headId);
+        String empId = rawId.trim().toUpperCase(Locale.ROOT);
+        if (!employeeRepository.existsByEmployeeId(empId)) {
+            throw ApiException.badRequest("No employee found with " + fieldLabel + ": " + empId);
         }
-        return headId;
+        return empId;
     }
 
     private void promoteToDepartmentHead(String employeeId, String departmentId) {
@@ -179,6 +214,15 @@ public class DepartmentService {
         });
     }
 
+    private void promoteToManager(String employeeId) {
+        userRepository.findByEmployeeId(employeeId).ifPresent(user -> {
+            if (user.getRole() == Role.EMPLOYEE || user.getRole() == Role.DEPARTMENT_HEAD) {
+                user.setRole(Role.MANAGER);
+                userRepository.save(user);
+            }
+        });
+    }
+
     private void demoteIfNoLongerHead(String employeeId) {
         if (!departmentRepository.existsByHeadEmployeeId(employeeId)) {
             userRepository.findByEmployeeId(employeeId).ifPresent(user -> {
@@ -190,12 +234,28 @@ public class DepartmentService {
         }
     }
 
+    private void demoteIfNoLongerManager(String employeeId) {
+        if (!departmentRepository.existsByManagerEmployeeId(employeeId)) {
+            userRepository.findByEmployeeId(employeeId).ifPresent(user -> {
+                if (user.getRole() == Role.MANAGER) {
+                    user.setRole(departmentRepository.existsByHeadEmployeeId(employeeId)
+                            ? Role.DEPARTMENT_HEAD
+                            : Role.EMPLOYEE);
+                    userRepository.save(user);
+                }
+            });
+        }
+    }
+
     private DepartmentResponse enrich(Department dept) {
         String headName = dept.getHeadEmployeeId() != null
                 ? employeeRepository.findByEmployeeId(dept.getHeadEmployeeId()).map(Employee::getFullName).orElse(null)
                 : null;
+        String managerName = dept.getManagerEmployeeId() != null
+                ? employeeRepository.findByEmployeeId(dept.getManagerEmployeeId()).map(Employee::getFullName).orElse(null)
+                : null;
         long count = employeeRepository.findByDepartmentId(dept.getId()).size();
-        return DepartmentResponse.from(dept, headName, count);
+        return DepartmentResponse.from(dept, headName, managerName, count);
     }
 
     private List<DepartmentResponse> enrichList(List<Department> depts) {
@@ -209,6 +269,7 @@ public class DepartmentService {
                 .map(d -> DepartmentResponse.from(
                         d,
                         d.getHeadEmployeeId() != null ? namesByEmpId.get(d.getHeadEmployeeId()) : null,
+                        d.getManagerEmployeeId() != null ? namesByEmpId.get(d.getManagerEmployeeId()) : null,
                         countsByDeptId.getOrDefault(d.getId(), 0L)
                 ))
                 .toList();

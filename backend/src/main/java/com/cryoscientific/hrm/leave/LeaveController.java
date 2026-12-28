@@ -236,19 +236,20 @@ public class LeaveController {
         Employee emp = employeeRepository.findByEmployeeId(empId)
                 .orElseThrow(() -> ApiException.notFound("Employee not found: " + empId));
 
+        boolean isHrAdmin = actor != null && actor.role() == Role.HR_ADMIN;
         boolean isManagerOrAdmin = actor != null && (actor.role() == Role.HR_ADMIN || actor.role() == Role.MANAGER);
 
-        if (!isManagerOrAdmin) {
+        if (!isHrAdmin) {
             boolean isSelf = actor != null
                     && actor.employeeId() != null
                     && !actor.employeeId().isBlank()
                     && actor.employeeId().equalsIgnoreCase(empId);
-            if (isSelf || isTeamLeadEmployee(empId)) {
+            if (!isManagerOrAdmin && (isSelf || isTeamLeadEmployee(empId))) {
                 throw ApiException.forbidden("Only a Manager or Admin can modify granted leave quotas for Team Leaders.");
             }
             Optional<Set<String>> scoped = departmentService.resolveScopedDepartmentIds(actor);
             if (scoped.isPresent() && (emp.getDepartmentId() == null || !scoped.get().contains(emp.getDepartmentId()))) {
-                throw ApiException.forbidden("You can only modify granted leaves for members of your department.");
+                throw ApiException.forbidden("You can only modify granted leaves for members of your assigned department(s).");
             }
         }
 
@@ -336,6 +337,24 @@ public class LeaveController {
                 return saved;
             }
         } else {
+            boolean isSelf = actor != null
+                    && actor.employeeId() != null
+                    && !actor.employeeId().isBlank()
+                    && actor.employeeId().equalsIgnoreCase(lr.getInternalEmployeeId());
+            if (isSelf && actor.role() == Role.MANAGER) {
+                throw ApiException.forbidden("A Manager cannot approve or reject their own leave request.");
+            }
+            if (actor.role() == Role.MANAGER) {
+                Optional<Set<String>> scoped = departmentService.resolveScopedDepartmentIds(actor);
+                if (scoped.isPresent()) {
+                    String empDept = employeeRepository.findByEmployeeId(lr.getInternalEmployeeId())
+                            .map(Employee::getDepartmentId)
+                            .orElse(null);
+                    if (empDept == null || !scoped.get().contains(empDept)) {
+                        throw ApiException.forbidden("You can only review leave requests for your assigned department(s).");
+                    }
+                }
+            }
             if (lr.getStatus() != LeaveRequest.Status.PENDING && lr.getStatus() != LeaveRequest.Status.PENDING_MANAGER) {
                 throw ApiException.badRequest("Only PENDING or AWAITING MANAGER leave requests can be reviewed.");
             }

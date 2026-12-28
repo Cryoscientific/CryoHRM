@@ -126,18 +126,22 @@ class AttendanceCalculatorTest {
         assertThat(res.lateMinutes()).isEqualTo(20);
         assertThat(res.earlyDepartureMinutes()).isEqualTo(30);
         assertThat(res.totalWorkMinutes()).isEqualTo(460);
-        assertThat(res.status()).isEqualTo(AttendanceDaily.Status.HALF_DAY);
+        assertThat(res.status()).isEqualTo(AttendanceDaily.Status.PRESENT);
     }
 
     @Test
-    void marksLoginAfter931AmAsHalfDayEvenOnSinglePunch() {
+    void marksLoginAfter12PmAsHalfDayEvenOnSinglePunch() {
         LocalDate monday = LocalDate.of(2026, 12, 14);
-        var onTime = calculator.calculate(monday, List.of(atIst(monday, 9, 31)), null, false, IST, true);
-        var late = calculator.calculate(monday, List.of(atIst(monday, 9, 32)), null, false, IST, true);
+        var lateMorning = calculator.calculate(monday, List.of(atIst(monday, 10, 15)), null, false, IST, true);
+        var atNoon = calculator.calculate(monday, List.of(atIst(monday, 12, 0)), null, false, IST, true);
+        var afterNoon = calculator.calculate(monday, List.of(atIst(monday, 12, 1)), null, false, IST, true);
 
-        assertThat(onTime.status()).isEqualTo(AttendanceDaily.Status.PRESENT);
-        assertThat(late.status()).isEqualTo(AttendanceDaily.Status.HALF_DAY);
-        assertThat(late.lateMinutes()).isEqualTo(2);
+        assertThat(lateMorning.status()).isEqualTo(AttendanceDaily.Status.PRESENT);
+        assertThat(lateMorning.lateMinutes()).isEqualTo(45);
+        assertThat(atNoon.status()).isEqualTo(AttendanceDaily.Status.PRESENT);
+        assertThat(atNoon.lateMinutes()).isEqualTo(150);
+        assertThat(afterNoon.status()).isEqualTo(AttendanceDaily.Status.HALF_DAY);
+        assertThat(afterNoon.lateMinutes()).isEqualTo(151);
     }
 
     @Test
@@ -211,7 +215,7 @@ class AttendanceCalculatorTest {
                 atIst(thursday, 11, 0)
         ), null, false, IST, false);
         var lateLong = calculator.calculate(thursday, List.of(
-                atIst(thursday, 9, 32),
+                atIst(thursday, 12, 5),
                 atIst(thursday, 19, 0)
         ), null, false, IST, false);
 

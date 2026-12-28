@@ -23,7 +23,7 @@ public class AttendanceCalculator {
     public static final LocalTime DAY_WINDOW_END = LocalTime.of(23, 59, 59);
     public static final LocalTime DEFAULT_SHIFT_START = LocalTime.of(9, 30, 0);
     public static final LocalTime DEFAULT_SHIFT_END = LocalTime.of(18, 0, 0);
-    public static final LocalTime HALF_DAY_LATE_CUTOFF = LocalTime.of(9, 31, 0);
+    public static final LocalTime HALF_DAY_LATE_CUTOFF = LocalTime.of(12, 0, 0);
 
     public record DailyComputation(
             Instant firstCheckIn,
@@ -81,7 +81,7 @@ public class AttendanceCalculator {
                 : AttendanceDaily.Status.PRESENT;
 
         if (sorted.size() == 1) {
-            // While the workday is still in progress (today), first punch marks PRESENT (or HALF_DAY if after 9:31 AM).
+            // While the workday is still in progress (today), first punch marks PRESENT (or HALF_DAY if after 12:00 PM).
             // Only flag MISSING_PUNCH after the day has ended without a logout punch.
             AttendanceDaily.Status singlePunchStatus = dayInProgress
                     ? firstPunchStatus
@@ -198,7 +198,8 @@ public class AttendanceCalculator {
     }
 
     private boolean isLateForHalfDay(LocalDate date, Instant firstCheckIn, Shift shift, ZoneId zoneId) {
-        // Apply strict 9:31 AM -> HALF_DAY rule for the organization's default 9:30 AM schedule (no custom shift or 09:30 shift)
+        // Apply 12:00 PM -> HALF_DAY rule for the organization's default 9:30 AM schedule (no custom shift or 09:30 shift).
+        // Logins after 9:30 AM up to 12:00 PM remain PRESENT (late minutes still tracked from 9:30 AM).
         if (shift != null && shift.getStartTime() != null && !"09:30".equals(shift.getStartTime().trim())) {
             return false;
         }

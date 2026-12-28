@@ -201,7 +201,7 @@ export function AttendancePage() {
       <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-cryo-950">Daily Attendance</h1>
-          <p className="text-sm text-slate-500">Shift: 9:30 AM – 6:00 PM · Late after 9:31 AM = Half Day · OD counts as Present.</p>
+          <p className="text-sm text-slate-500">Shift: 9:30 AM – 6:00 PM · Late after 12:00 PM = Half Day · OD counts as Present.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input w-auto" />
@@ -365,7 +365,7 @@ export function AttendancePage() {
                   periodLabel={monthlyData.periodLabel}
                   subjectLabel="Monthly Register"
                   subjectValue={monthlyData.monthLabel}
-                  metaLine="P = Present · HD = Half Day (after 9:31 AM) · OD = On Duty (Present) · L = Leave · A = Absent · SUN = Sunday · XMAS = Christmas"
+                  metaLine="P = Present · HD = Half Day (after 12:00 PM) · OD = On Duty (Present) · L = Leave · A = Absent · SUN = Sunday · XMAS = Christmas"
                 />
 
                 <div className="overflow-x-auto rounded-xl border border-sky-200/80">
@@ -429,7 +429,7 @@ export function AttendancePage() {
                   )}
                   <Badge tone="slate">Sundays — Weekly Holiday (S)</Badge>
                   <Badge tone="cyan">OD — On Duty (counted as Present)</Badge>
-                  <Badge tone="amber">HD — Half Day (Login after 9:31 AM)</Badge>
+                  <Badge tone="amber">HD — Half Day (Login after 12:00 PM)</Badge>
                 </div>
               </div>
             )}

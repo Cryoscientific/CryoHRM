@@ -68,8 +68,8 @@ class LeaveControllerApprovalTest {
         userStore.put("TL-02", User.builder().employeeId("TL-02").role(Role.DEPARTMENT_HEAD).build());
         userStore.put("EMP-01", User.builder().employeeId("EMP-01").role(Role.EMPLOYEE).build());
 
-        deptStore.put("dept-1", Department.builder().id("dept-1").code("ENG").name("Engineering").headEmployeeId("TL-01").build());
-        deptStore.put("dept-2", Department.builder().id("dept-2").code("OPS").name("Ops").headEmployeeId("TL-02").build());
+        deptStore.put("dept-1", Department.builder().id("dept-1").code("ENG").name("Engineering").headEmployeeId("TL-01").managerEmployeeId("MGR-01").build());
+        deptStore.put("dept-2", Department.builder().id("dept-2").code("OPS").name("Ops").headEmployeeId("TL-02").managerEmployeeId("MGR-02").build());
 
         LeaveRequestRepository leaveRepo = proxy(LeaveRequestRepository.class, (p, m, a) -> switch (m.getName()) {
             case "save" -> {
@@ -108,6 +108,8 @@ class LeaveControllerApprovalTest {
             case "findById" -> Optional.ofNullable(deptStore.get((String) a[0]));
             case "existsByHeadEmployeeId" -> deptStore.values().stream().anyMatch(d -> a[0].equals(d.getHeadEmployeeId()));
             case "findByHeadEmployeeId" -> deptStore.values().stream().filter(d -> a[0].equals(d.getHeadEmployeeId())).toList();
+            case "existsByManagerEmployeeId" -> deptStore.values().stream().anyMatch(d -> a[0].equals(d.getManagerEmployeeId()));
+            case "findByManagerEmployeeId" -> deptStore.values().stream().filter(d -> a[0].equals(d.getManagerEmployeeId())).toList();
             case "findAll" -> new ArrayList<>(deptStore.values());
             default -> null;
         });
@@ -252,5 +254,18 @@ class LeaveControllerApprovalTest {
 
         controller.updateEmployeeQuota("TL-01", new LeaveController.UpdateLeaveQuotaRequest(3.0, null, null), admin);
         assertEquals(3.0, empStore.get("TL-01").getCasualMonthlyQuota());
+    }
+
+    @Test
+    void managerCanOnlyReviewLeavesForAssignedDepartments() {
+        UserPrincipal mgr1 = new UserPrincipal("u-mgr1", "mgr1", "mgr1@cryo.com", Role.MANAGER, "MGR-01");
+        leaveStore.put("lr-ops", LeaveRequest.builder()
+                .id("lr-ops").internalEmployeeId("TL-02").status(LeaveRequest.Status.PENDING_MANAGER)
+                .startDate(LocalDate.of(2026, 12, 28)).endDate(LocalDate.of(2026, 12, 28)).totalDays(1).build());
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                controller.approve("lr-ops", new LeaveController.ReviewRequest("Nope"), mgr1));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertEquals(LeaveRequest.Status.PENDING_MANAGER, leaveStore.get("lr-ops").getStatus());
     }
 }
