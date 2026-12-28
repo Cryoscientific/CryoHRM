@@ -51,10 +51,6 @@ public class AttendanceCalculator {
                                       boolean onApprovedLeave,
                                       ZoneId zoneId,
                                       boolean dayInProgress) {
-        if (onApprovedLeave) {
-            return new DailyComputation(null, null, List.of(), 0, 0, 0, 0, 0, AttendanceDaily.Status.ON_LEAVE);
-        }
-
         Instant windowStart = ZonedDateTime.of(date, DAY_WINDOW_START, zoneId).toInstant();
         Instant windowEnd = ZonedDateTime.of(date, DAY_WINDOW_END, zoneId).toInstant();
 
@@ -64,6 +60,9 @@ public class AttendanceCalculator {
                 .toList();
 
         if (sorted.isEmpty()) {
+            if (onApprovedLeave) {
+                return new DailyComputation(null, null, List.of(), 0, 0, 0, 0, 0, AttendanceDaily.Status.ON_LEAVE);
+            }
             boolean isWeekOff = shift != null
                     && shift.getWorkingDays() != null
                     && !shift.getWorkingDays().isEmpty()

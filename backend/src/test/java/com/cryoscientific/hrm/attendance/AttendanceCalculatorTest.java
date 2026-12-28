@@ -224,10 +224,21 @@ class AttendanceCalculatorTest {
     }
 
     @Test
-    void returnsOnLeaveWhenApprovedLeaveExists() {
+    void returnsOnLeaveWhenApprovedLeaveExistsAndNoPunch() {
         LocalDate monday = LocalDate.of(2026, 12, 14);
         var res = calculator.calculate(monday, List.of(), generalShift(), true, IST);
         assertThat(res.status()).isEqualTo(AttendanceDaily.Status.ON_LEAVE);
+    }
+
+    @Test
+    void marksPresentOrHalfDayWhenEmployeeOnApprovedLeaveStillLogsIn() {
+        LocalDate monday = LocalDate.of(2026, 12, 14);
+        var morning = calculator.calculate(monday, List.of(atIst(monday, 9, 45)), null, true, IST, true);
+        var afternoon = calculator.calculate(monday, List.of(atIst(monday, 13, 15)), null, true, IST, true);
+
+        assertThat(morning.status()).isEqualTo(AttendanceDaily.Status.PRESENT);
+        assertThat(morning.lateMinutes()).isEqualTo(15);
+        assertThat(afternoon.status()).isEqualTo(AttendanceDaily.Status.HALF_DAY);
     }
 
     @Test
