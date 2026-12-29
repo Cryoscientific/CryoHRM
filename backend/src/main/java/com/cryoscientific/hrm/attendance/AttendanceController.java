@@ -108,15 +108,17 @@ public class AttendanceController {
 
     @GetMapping("/api/holidays")
     public List<Map<String, Object>> holidays(@RequestParam(required = false) Integer year) {
-        int y = year != null ? year : LocalDate.now(attendanceService.getOrgZone()).getYear();
+        int y = year != null ? year : 2027;
         return CompanyHolidays.all().entrySet().stream()
-                .map(entry -> {
-                    LocalDate d = entry.getKey().atYear(y);
+                .map(entry -> entry.getKey().atYear(y))
+                .filter(d -> y != 2026 || d.getMonthValue() == 12)
+                .map(d -> {
+                    CompanyHolidays.Holiday h = CompanyHolidays.find(d);
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("date", d.toString());
                     m.put("day", d.getDayOfWeek().name().charAt(0) + d.getDayOfWeek().name().substring(1).toLowerCase());
-                    m.put("label", entry.getValue().label());
-                    m.put("shortCode", entry.getValue().shortCode());
+                    m.put("label", h.label());
+                    m.put("shortCode", h.shortCode());
                     return m;
                 })
                 .toList();
@@ -157,6 +159,13 @@ public class AttendanceController {
         Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
         for (AttendanceDaily r : rawRows) {
             if (r.getDate() == null) continue;
+            if (r.getFirstCheckIn() == null && !r.isManualOverride()) {
+                if (CompanyHolidays.isHoliday(r.getDate())) {
+                    r.setStatus(AttendanceDaily.Status.ON_LEAVE);
+                } else if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+                    r.setStatus(AttendanceDaily.Status.WEEK_OFF);
+                }
+            }
             AttendanceDaily existing = byDate.get(r.getDate());
             if (existing == null) {
                 byDate.put(r.getDate(), r);

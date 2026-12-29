@@ -4,7 +4,7 @@ import { leaveApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/client';
-import { Modal, PageLoader, EmptyState, StatusBadge, Badge } from '../../components/Ui';
+import { Modal, PageLoader, EmptyState, StatusBadge, Badge, formatDate } from '../../components/Ui';
 
 const EMPTY_FORM = {
   leaveType: 'CASUAL',
@@ -51,7 +51,7 @@ export function EmployeeLeavesPage() {
   async function handleApply(e) {
     e.preventDefault();
     const isPerm = form.leaveType === 'PERMISSION';
-    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD';
+    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS';
     const effectiveDuration = (isPerm || isFullDayOnly) ? 'FULL_DAY' : form.durationType;
     const isHalf = !isPerm && effectiveDuration === 'HALF_DAY';
     const singleDay = isPerm || isHalf;
@@ -89,7 +89,7 @@ export function EmployeeLeavesPage() {
   const activeBalances = modalSummary?.balances || balances;
   const selectedBal = activeBalances.find((b) => b.leaveType === form.leaveType);
   const isPermission = form.leaveType === 'PERMISSION';
-  const isFullDayOnlyType = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD';
+  const isFullDayOnlyType = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS';
   const isHalfDay = !isPermission && !isFullDayOnlyType && form.durationType === 'HALF_DAY';
   const isSingleDay = isPermission || isHalfDay;
 
@@ -169,7 +169,7 @@ export function EmployeeLeavesPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 whitespace-nowrap">
-                          {l.leaveType === 'PERMISSION' || l.durationType === 'HALF_DAY' ? l.startDate : `${l.startDate} → ${l.endDate}`}
+                          {l.leaveType === 'PERMISSION' || l.durationType === 'HALF_DAY' ? formatDate(l.startDate) : `${formatDate(l.startDate)} → ${formatDate(l.endDate)}`}
                         </td>
                         <td className="px-5 py-3">{l.leaveType === 'PERMISSION' ? '—' : l.totalDays}</td>
                         <td className="px-5 py-3 text-slate-600">{l.reason}</td>

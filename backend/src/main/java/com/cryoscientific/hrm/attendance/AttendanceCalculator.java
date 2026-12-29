@@ -60,13 +60,15 @@ public class AttendanceCalculator {
                 .toList();
 
         if (sorted.isEmpty()) {
-            if (onApprovedLeave) {
+            if (onApprovedLeave || CompanyHolidays.isHoliday(date)) {
                 return new DailyComputation(null, null, List.of(), 0, 0, 0, 0, 0, AttendanceDaily.Status.ON_LEAVE);
             }
-            boolean isWeekOff = shift != null
+            boolean isWeekOff = (shift != null
                     && shift.getWorkingDays() != null
                     && !shift.getWorkingDays().isEmpty()
-                    && !shift.getWorkingDays().contains(date.getDayOfWeek().name());
+                    && !shift.getWorkingDays().contains(date.getDayOfWeek().name()))
+                    || ((shift == null || shift.getWorkingDays() == null || shift.getWorkingDays().isEmpty())
+                            && date.getDayOfWeek() == DayOfWeek.SUNDAY);
             return new DailyComputation(null, null, List.of(), 0, 0, 0, 0, 0,
                     isWeekOff ? AttendanceDaily.Status.WEEK_OFF : AttendanceDaily.Status.ABSENT);
         }

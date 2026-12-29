@@ -5,7 +5,7 @@ import { departmentApi, employeeApi, leaveApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { Modal, PageLoader, EmptyState, StatusBadge, Badge } from '../../components/Ui';
+import { Modal, PageLoader, EmptyState, StatusBadge, Badge, formatDate } from '../../components/Ui';
 
 export function LeavesAdminPage() {
   const [statusFilter, setStatusFilter] = useState('');
@@ -155,21 +155,21 @@ export function LeavesAdminPage() {
                       <td className="px-5 py-3 whitespace-nowrap">
                         {l.leaveType === 'PERMISSION' ? (
                           <div>
-                            <span className="font-medium text-cryo-950">{l.startDate}</span>
+                            <span className="font-medium text-cryo-950">{formatDate(l.startDate)}</span>
                             <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-cyan-800">
                               <Clock className="h-3 w-3" /> Permission ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
                             </span>
                           </div>
                         ) : l.durationType === 'HALF_DAY' ? (
                           <div>
-                            <span className="font-medium text-cryo-950">{l.startDate}</span>
+                            <span className="font-medium text-cryo-950">{formatDate(l.startDate)}</span>
                             <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-amber-800">
                               <Clock className="h-3 w-3" /> Half Day ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
                             </span>
                           </div>
                         ) : (
                           <div>
-                            <span>{l.startDate} → {l.endDate}</span>
+                            <span>{formatDate(l.startDate)} → {formatDate(l.endDate)}</span>
                             <span className="block text-[11px] text-slate-400">Full Day</span>
                           </div>
                         )}

@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { PageLoader, EmptyState, Badge, formatDate } from '../components/Ui';
 
 export function HolidaysPage() {
-  const [year, setYear] = useState(new Date().getFullYear() >= 2027 ? new Date().getFullYear() : 2027);
+  const [year, setYear] = useState(2027);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const { showToast } = useToast();
@@ -27,9 +27,8 @@ export function HolidaysPage() {
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
         >
-          <option value={2026}>2026</option>
+          <option value={2026}>2026 (Dec)</option>
           <option value={2027}>2027</option>
-          <option value={2028}>2028</option>
         </select>
       </div>
 
