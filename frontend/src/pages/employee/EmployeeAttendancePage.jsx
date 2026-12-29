@@ -3,7 +3,7 @@ import { Clock, Coffee } from 'lucide-react';
 import { attendanceApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { PageLoader, EmptyState, StatusBadge, StatCard, formatMinutes, formatLate, formatTime } from '../../components/Ui';
+import { PageLoader, EmptyState, StatusBadge, StatCard, formatMinutes, formatLate, formatTime, formatDate } from '../../components/Ui';
 
 export function EmployeeAttendancePage() {
   const now = new Date();
@@ -33,7 +33,6 @@ export function EmployeeAttendancePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-cryo-950">My Attendance</h1>
-          <p className="text-sm text-slate-500">First login after 6:00 AM, last logout before 11:59 PM, and tracked break intervals.</p>
         </div>
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="input w-auto" />
       </div>
@@ -76,7 +75,7 @@ export function EmployeeAttendancePage() {
                           : (r.totalWorkMinutes || 0);
                       return (
                       <tr key={r.id} className="hover:bg-sky-50/40">
-                        <td className="px-5 py-3 font-medium text-cryo-950">{r.date}</td>
+                        <td className="px-5 py-3 font-medium text-cryo-950">{formatDate(r.date)}</td>
                         <td className="px-5 py-3 text-emerald-700 font-medium">{formatTime(r.firstCheckIn)}</td>
                         <td className="px-5 py-3 text-cryo-700 font-medium whitespace-nowrap">
                           {liveActive ? (

@@ -169,6 +169,22 @@ export function formatTime(iso) {
   }
 }
 
+export function formatDate(isoOrDate) {
+  if (!isoOrDate) return '—';
+  const str = String(isoOrDate).trim();
+  const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  try {
+    const d = new Date(str);
+    if (Number.isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  } catch {
+    return str;
+  }
+}
+
 export function formatDateTime(iso) {
   if (!iso) return '—';
   try {

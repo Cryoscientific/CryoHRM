@@ -380,12 +380,12 @@ export function AttendancePage() {
                             key={d.day}
                             title={d.holidayLabel || d.isoDate}
                             className={`px-1 py-1.5 border-r border-sky-100 text-center min-w-[26px] ${
-                              d.isChristmas ? 'bg-red-100 text-red-800' : d.isSunday ? 'bg-slate-200/80 text-slate-600' : ''
+                              d.isHoliday || d.isChristmas ? 'bg-rose-100 text-rose-800' : d.isSunday ? 'bg-slate-200/80 text-slate-600' : ''
                             }`}
                           >
                             <div className="font-bold leading-none">{String(d.day).padStart(2, '0')}</div>
                             <div className="text-[8px] font-medium opacity-80 mt-0.5">
-                              {d.isChristmas ? 'Xmas' : d.weekday}
+                              {d.isHoliday ? (d.holidayCode === 'XMAS' ? 'Xmas' : d.holidayCode) : d.isChristmas ? 'Xmas' : d.weekday}
                             </div>
                           </th>
                         ))}
@@ -424,9 +424,11 @@ export function AttendancePage() {
 
                 {/* Holiday Note */}
                 <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-                  {(monthlyData.days || []).some((d) => d.isChristmas) && (
-                    <Badge tone="red">25 Dec — Christmas Holiday (X)</Badge>
-                  )}
+                  {(monthlyData.days || []).filter((d) => d.isHoliday || d.isChristmas).map((d) => (
+                    <Badge key={d.isoDate} tone="red">
+                      {String(d.day).padStart(2, '0')} {monthlyData.monthLabel?.split(' ')[0]} — {d.holidayLabel} ({d.holidayCode === 'XMAS' ? 'X' : d.holidayCode})
+                    </Badge>
+                  ))}
                   <Badge tone="slate">Sundays — Weekly Holiday (S)</Badge>
                   <Badge tone="cyan">OD — On Duty (counted as Present)</Badge>
                   <Badge tone="amber">HD — Half Day (Login after 12:00 PM)</Badge>

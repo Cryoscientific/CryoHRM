@@ -4,7 +4,7 @@ import { Clock, LogIn, LogOut, CalendarCheck, CalendarX, CalendarDays, KeyRound,
 import { dashboardApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { StatCard, PageLoader, StatusBadge, EmptyState, formatMinutes, formatLate, formatTime } from '../../components/Ui';
+import { StatCard, PageLoader, StatusBadge, EmptyState, formatMinutes, formatLate, formatTime, formatDate } from '../../components/Ui';
 
 export function EmployeeDashboardPage() {
   const [data, setData] = useState(null);
@@ -30,9 +30,11 @@ export function EmployeeDashboardPage() {
           <h1 className="text-2xl font-bold text-cryo-950">
             Welcome, {data.profile?.fullName || data.username}
           </h1>
-          <p className="text-sm text-slate-500">
-            {data.employeeId || 'Employee'} · {data.profile?.designation || 'Staff'} · {data.today}
-          </p>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
+            <span><strong className="text-cryo-900">Employee ID:</strong> {data.employeeId || '—'}</span>
+            <span><strong className="text-cryo-900">Designation:</strong> {data.profile?.designation || '—'}</span>
+            <span><strong className="text-cryo-900">Date of Joining:</strong> {formatDate(data.profile?.joiningDate)}</span>
+          </div>
         </div>
 
         <Link to="/employee/password" className="btn-secondary">
@@ -59,28 +61,25 @@ export function EmployeeDashboardPage() {
           icon={LogIn}
           label="Today's Login Time"
           value={formatTime(today?.firstCheckIn)}
-          sub={today?.lateMinutes > 0 ? `Late by ${formatLate(today.lateMinutes)}` : 'First punch after 6:00 AM'}
+          sub={today?.lateMinutes > 0 ? `Late by ${formatLate(today.lateMinutes)}` : undefined}
           tone="green"
         />
         <StatCard
           icon={Clock}
           label="Duration Present"
           value={formatMinutes(activeMins)}
-          sub={today?.status ? `Status: ${today.status}` : 'No punch yet today'}
           tone="blue"
         />
         <StatCard
           icon={LogOut}
           label="Last Logout Time"
           value={formatTime(today?.lastCheckOut)}
-          sub={today?.firstCheckIn && !today?.lastCheckOut ? 'Currently logged in' : 'Last punch before 11:59 PM'}
           tone="slate"
         />
         <StatCard
           icon={Coffee}
           label="Break Time Today"
           value={formatMinutes(today?.totalBreakMinutes || 0)}
-          sub={today?.breaks?.length ? `${today.breaks.length} break interval(s)` : 'Tracked automatically'}
           tone="amber"
         />
       </div>
@@ -113,7 +112,7 @@ export function EmployeeDashboardPage() {
               <tbody className="divide-y divide-sky-100/70">
                 {data.recentHistory.map((r) => (
                   <tr key={r.id} className="hover:bg-sky-50/40">
-                    <td className="px-5 py-3 font-medium text-cryo-950">{r.date}</td>
+                    <td className="px-5 py-3 font-medium text-cryo-950">{formatDate(r.date)}</td>
                     <td className="px-5 py-3 text-emerald-700 font-medium">{formatTime(r.firstCheckIn)}</td>
                     <td className="px-5 py-3 text-cryo-700 font-medium">{formatTime(r.lastCheckOut)}</td>
                     <td className="px-5 py-3 font-semibold">{formatMinutes(r.totalWorkMinutes)}</td>

@@ -145,7 +145,7 @@ export function AppLayout({ variant }) {
 
       <div className={`border-t p-4 space-y-3 ${isAdmin ? 'border-sky-400/25 bg-cryo-950/15' : 'border-sky-100 bg-sky-50/40'}`}>
         <div className="px-1">
-          <p className="text-sm font-semibold truncate">{user?.username}</p>
+          <p className="text-sm font-semibold uppercase tracking-wide truncate">{user?.username}</p>
           <p className={`text-xs truncate ${isAdmin ? 'text-sky-200' : 'text-slate-500'}`}>
             {user?.employeeId ? `ID: ${user.employeeId}` : user?.email}
           </p>
@@ -210,9 +210,12 @@ export function AppLayout({ variant }) {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-bold text-cryo-950 truncate">
-              {isAndroidApp ? 'CryoHRM' : 'CryoScientific Systems Pvt. Ltd.'}
-            </span>
+            <div className="min-w-0 leading-tight">
+              <span className="block text-sm font-bold text-cryo-950 truncate">CryoHRM</span>
+              <span className="block text-[10px] font-medium text-slate-500 truncate">
+                A product of CryoScientific Systems Pvt. Ltd.
+              </span>
+            </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-sky-50 to-cyan-50 px-3 py-1 text-[11px] sm:text-xs font-semibold text-cryo-800 border border-sky-200 shadow-sm shadow-sky-100/50 shrink-0">
             <Snowflake className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-sky-500" />

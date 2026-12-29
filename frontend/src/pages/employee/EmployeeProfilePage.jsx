@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { employeeApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { PageLoader, StatusBadge } from '../../components/Ui';
+import { PageLoader, StatusBadge, formatDate } from '../../components/Ui';
 
 export function EmployeeProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -31,7 +31,6 @@ export function EmployeeProfilePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">My Profile</h1>
-          <p className="text-sm text-slate-500">Contact HR Administration to request changes to your official record.</p>
         </div>
         <StatusBadge value={profile.employmentStatus} />
       </div>
@@ -42,9 +41,10 @@ export function EmployeeProfilePage() {
         <Field label="Email" value={profile.email} />
         <Field label="Phone" value={profile.phone} />
         <Field label="Designation" value={profile.designation} />
-        <Field label="Joining Date" value={profile.joiningDate} />
+        <Field label="Joining Date" value={formatDate(profile.joiningDate)} />
         <Field label="Employment Type" value={profile.employmentType} />
-        <Field label="Reporting Manager" value={profile.reportingManagerId} />
+        {profile.showTeamLeader && <Field label="Team Leader" value={profile.teamLeaderName} />}
+        {profile.showManager && <Field label="Manager" value={profile.managerName} />}
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

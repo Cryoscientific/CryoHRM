@@ -133,8 +133,25 @@ public class AttendanceController {
         String empId = requireEmployeeId(principal);
         LocalDate now = LocalDate.now(attendanceService.getOrgZone());
         YearMonth ym = YearMonth.of(year != null ? year : now.getYear(), month != null ? month : now.getMonthValue());
-        List<AttendanceDaily> rows = attendanceDailyRepository
+        List<AttendanceDaily> rawRows = attendanceDailyRepository
                 .findByInternalEmployeeIdAndDateBetweenOrderByDateDesc(empId, ym.atDay(1), ym.atEndOfMonth());
+        // Deduplicate by date (keeps the most recently updated / punched record if duplicate docs exist)
+        Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
+        for (AttendanceDaily r : rawRows) {
+            if (r.getDate() == null) continue;
+            AttendanceDaily existing = byDate.get(r.getDate());
+            if (existing == null) {
+                byDate.put(r.getDate(), r);
+            } else {
+                boolean preferNew = (existing.getFirstCheckIn() == null && r.getFirstCheckIn() != null)
+                        || (r.isManualOverride() && !existing.isManualOverride())
+                        || (r.getUpdatedAt() != null && (existing.getUpdatedAt() == null || r.getUpdatedAt().isAfter(existing.getUpdatedAt())));
+                if (preferNew) {
+                    byDate.put(r.getDate(), r);
+                }
+            }
+        }
+        List<AttendanceDaily> rows = List.copyOf(byDate.values());
 
         long presentDays = rows.stream().filter(r -> r.getStatus() == AttendanceDaily.Status.PRESENT || r.getStatus() == AttendanceDaily.Status.HALF_DAY).count();
         long absentDays = rows.stream().filter(r -> r.getStatus() == AttendanceDaily.Status.ABSENT).count();

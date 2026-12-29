@@ -513,14 +513,19 @@ public class ReportController {
         List<Map<String, Object>> daysMeta = new ArrayList<>();
         for (LocalDate d = monthStart; !d.isAfter(monthEnd); d = d.plusDays(1)) {
             boolean isSunday = d.getDayOfWeek() == DayOfWeek.SUNDAY;
+            com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday holiday =
+                    com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
+            boolean isHoliday = holiday != null;
             boolean isChristmas = d.getMonthValue() == 12 && d.getDayOfMonth() == 25;
-            String holidayLabel = isChristmas ? "Christmas" : isSunday ? "Sunday" : null;
+            String holidayLabel = isHoliday ? holiday.label() : isSunday ? "Sunday" : null;
             Map<String, Object> dm = new LinkedHashMap<>();
             dm.put("day", d.getDayOfMonth());
             dm.put("isoDate", d.toString());
             dm.put("weekday", d.getDayOfWeek().name().substring(0, 3));
             dm.put("isSunday", isSunday);
             dm.put("isChristmas", isChristmas);
+            dm.put("isHoliday", isHoliday);
+            dm.put("holidayCode", isHoliday ? holiday.shortCode() : null);
             dm.put("holidayLabel", holidayLabel);
             daysMeta.add(dm);
         }
@@ -540,10 +545,11 @@ public class ReportController {
 
             for (LocalDate d = monthStart; !d.isAfter(monthEnd); d = d.plusDays(1)) {
                 boolean isSunday = d.getDayOfWeek() == DayOfWeek.SUNDAY;
-                boolean isChristmas = d.getMonthValue() == 12 && d.getDayOfMonth() == 25;
+                com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday holiday =
+                        com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
 
-                if (isChristmas) {
-                    cells.add("XMAS");
+                if (holiday != null) {
+                    cells.add(holiday.shortCode());
                     continue;
                 }
                 if (isSunday) {

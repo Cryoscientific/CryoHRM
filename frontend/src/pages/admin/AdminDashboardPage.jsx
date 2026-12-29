@@ -402,6 +402,7 @@ export function AdminDashboardPage() {
           data={data.logoutTimeDistribution}
           colors={HOURS_COLORS}
         />
+        {isHrAdmin && (
         <div className="card-hover p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-bold text-cryo-950">Attendance Terminal</h2>
@@ -430,6 +431,7 @@ export function AdminDashboardPage() {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* 7-Day Trend Bar Chart */}

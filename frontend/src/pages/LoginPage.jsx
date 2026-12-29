@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Eye, EyeOff, Snowflake } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getErrorMessage } from '../api/client';
@@ -44,22 +44,18 @@ export function LoginPage() {
       <header className="relative z-10 border-b border-sky-200/70 bg-white/80 backdrop-blur-md px-4 sm:px-6 py-3 sm:py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
           <CryoLogo />
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50/90 px-3 py-1 text-xs font-semibold text-cryo-800">
-            <Snowflake className="h-3.5 w-3.5 text-sky-500" />
-            Internal HR & Attendance Portal
-          </span>
         </div>
       </header>
 
       <main className="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-md card p-6 sm:p-8 border-t-4 border-t-sky-500 shadow-frost">
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-cryo-600 text-white shadow-frost-sm">
-              <Snowflake className="h-6 w-6" />
+            <div className="mx-auto mb-3 inline-flex items-center justify-center rounded-2xl bg-white border border-sky-100 p-2.5 shadow-frost-sm">
+              <img src="/cryo-logo.png" alt="CryoScientific Systems Pvt. Ltd." className="h-12 w-auto object-contain" />
             </div>
             <h1 className="text-xl font-bold text-cryo-950">Sign in to CryoHRM</h1>
             <p className="mt-1 text-sm text-slate-500">
-              CryoScientific Systems Pvt. Ltd.
+              A product of CryoScientific Systems Pvt. Ltd.
             </p>
           </div>
 
@@ -117,10 +113,6 @@ export function LoginPage() {
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
-
-          <p className="mt-6 pt-4 border-t border-sky-100 text-center text-xs text-slate-500">
-            Manager · Department Head · Employee Access
-          </p>
         </div>
       </main>
 

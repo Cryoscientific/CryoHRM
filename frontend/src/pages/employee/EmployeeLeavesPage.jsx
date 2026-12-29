@@ -78,6 +78,12 @@ export function EmployeeLeavesPage() {
   }
 
   const balances = summary?.balances || [];
+  const isIntern = summary?.employeeCategory === 'TRAINEE_INTERN';
+  const visibleBalances = balances.filter((b) =>
+    isIntern
+      ? (b.leaveType === 'CASUAL' || b.leaveType === 'SICK')
+      : (b.leaveType === 'CASUAL' || b.leaveType === 'SICK' || (b.leaveType === 'WFH' && b.eligible)),
+  );
   const activeBalances = modalSummary?.balances || balances;
   const selectedBal = activeBalances.find((b) => b.leaveType === form.leaveType);
   const isPermission = form.leaveType === 'PERMISSION';
@@ -88,22 +94,17 @@ export function EmployeeLeavesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-cryo-950">My Leaves & WFH</h1>
-          <p className="text-sm text-slate-500">
-            Leave Year: <strong>{summary?.leaveYearLabel || 'Mar–Feb'}</strong> ({summary?.leaveYearStart} to {summary?.leaveYearEnd})
-            {summary?.employeeCategory === 'TRAINEE_INTERN' ? ' · Trainee / Intern Policy' : ' · Full-Time Policy'}
-            {isDeptHead ? ' · Approved by Manager / Admin' : ' · 2-step approval (Team Leader → Manager)'}
-          </p>
+          <h1 className="text-2xl font-bold text-cryo-950">My Leaves</h1>
         </div>
         <button type="button" onClick={() => { setModalSummary(summary); setOpen(true); }} className="btn-primary">
-          <Plus className="h-4 w-4" /> Apply Leave / WFH
+          <Plus className="h-4 w-4" /> Apply Leave
         </button>
       </div>
 
       {loading ? <PageLoader /> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {balances.map((b) => (
+          <div className={`grid gap-4 sm:grid-cols-2 ${visibleBalances.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+            {visibleBalances.map((b) => (
               <div key={b.leaveType} className={`card-hover p-5 border-t-4 ${b.eligible ? 'border-t-sky-500' : 'border-t-slate-300'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-cryo-900">{b.label}</p>
@@ -186,18 +187,19 @@ export function EmployeeLeavesPage() {
         </>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Apply for Leave / WFH / OD">
+      <Modal open={open} onClose={() => setOpen(false)} title="Apply Leave">
         <form onSubmit={handleApply} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-cryo-900 mb-1">Leave Type</label>
             <select className="input" value={form.leaveType} onChange={(e) => setForm({ ...form, leaveType: e.target.value })}>
-              <option value="CASUAL">Casual Leave (2 / month)</option>
-              <option value="SICK">Sick Leave (10 / year, Mar–Feb)</option>
-              <option value="WFH" disabled={summary?.wfhEligible === false}>
-                Work From Home {summary?.wfhEligible === false ? '(Not eligible for Trainee/Intern)' : '(2 / week)'}
-              </option>
-              <option value="OD">On Duty — OD (counted as Present)</option>
-              <option value="PERMISSION">Permission (time-bound short leave)</option>
+              <option value="CASUAL">Casual Leave</option>
+              <option value="SICK">Sick Leave</option>
+              {!isIntern && summary?.wfhEligible !== false && (
+                <option value="WFH">Work From Home</option>
+              )}
+              <option value="OD">On Duty</option>
+              <option value="PERMISSION">Permission</option>
+              <option value="OTHERS">Others</option>
             </select>
           </div>
 
@@ -301,52 +303,46 @@ export function EmployeeLeavesPage() {
           )}
 
           {/* Live Available Leave Banner for selected leave type */}
-          {selectedBal && (
+          {selectedBal && (selectedBal.leaveType === 'CASUAL' || selectedBal.leaveType === 'SICK' || selectedBal.leaveType === 'WFH') && (
             <div className={`rounded-xl border px-4 py-3 text-xs flex items-start gap-2.5 ${
-              selectedBal.leaveType === 'OD' || selectedBal.leaveType === 'PERMISSION'
-                ? 'border-cyan-200 bg-cyan-50 text-cyan-900'
-                : selectedBal.eligible && selectedBal.available > 0
-                  ? 'border-sky-200 bg-sky-50 text-cryo-900'
-                  : 'border-rose-200 bg-rose-50 text-rose-800'
+              selectedBal.eligible && selectedBal.available > 0
+                ? 'border-sky-200 bg-sky-50 text-cryo-900'
+                : 'border-rose-200 bg-rose-50 text-rose-800'
             }`}>
               <Info className="h-4 w-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">
-                  {selectedBal.leaveType === 'OD'
-                    ? 'On Duty (OD) is counted as PRESENT once approved (no quota limit).'
-                    : selectedBal.leaveType === 'PERMISSION'
-                      ? 'Permission is a time-bound request using the same approval flow (does not deduct leave days).'
-                      : selectedBal.eligible
-                        ? `Available ${selectedBal.label}: ${selectedBal.available} day(s) left out of ${selectedBal.allocated}`
-                        : `${selectedBal.label} is not eligible for Trainee / Intern accounts.`}
+                  {selectedBal.eligible
+                    ? `Available ${selectedBal.label}: ${selectedBal.available} day(s) left out of ${selectedBal.allocated}`
+                    : `${selectedBal.label} is not available`}
                 </p>
-                {selectedBal.eligible && selectedBal.leaveType !== 'OD' && selectedBal.leaveType !== 'PERMISSION' && (
+                {selectedBal.eligible && (
                   <p className="mt-0.5 opacity-80">
-                    Cycle: {selectedBal.cycle} · Used: {selectedBal.used} · Pending: {selectedBal.pending}
+                    Used: {selectedBal.used} · Pending: {selectedBal.pending}
                   </p>
                 )}
               </div>
             </div>
           )}
 
-          <div className={`grid gap-3 ${isSingleDay ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          <div className={`rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50/90 to-white p-4 grid gap-3 ${isSingleDay ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">{isSingleDay ? 'Date' : 'Start Date'}</label>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-cryo-800 mb-1.5">{isSingleDay ? 'Date' : 'Start Date'}</label>
               <input
                 type="date"
                 required
-                className="input"
+                className="date-picker-blue"
                 value={form.startDate}
                 onChange={(e) => setForm({ ...form, startDate: e.target.value, endDate: isSingleDay ? e.target.value : form.endDate })}
               />
             </div>
             {!isSingleDay && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">End Date</label>
+                <label className="block text-xs font-semibold uppercase tracking-wide text-cryo-800 mb-1.5">End Date</label>
                 <input
                   type="date"
                   required
-                  className="input"
+                  className="date-picker-blue"
                   value={form.endDate}
                   onChange={(e) => setForm({ ...form, endDate: e.target.value })}
                 />

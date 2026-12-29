@@ -118,6 +118,7 @@ public final class LeavePolicy {
                 wfhAllocated, defaultWfh, hasCustomWfh, wfhUsed, wfhPending, wfhEligible));
         balances.add(balanceRow("OD", "On Duty (OD)", "Counted as Present (no limit)", 0, 0, false, 0, 0, true));
         balances.add(balanceRow("PERMISSION", "Permission", "Time-bound (no quota limit)", 0, 0, false, 0, 0, true));
+        balances.add(balanceRow("OTHERS", "Others", "No quota limit", 0, 0, false, 0, 0, true));
 
         Map<String, Object> customQuotas = new LinkedHashMap<>();
         customQuotas.put("casualMonthlyQuota", hasCustomCasual ? casualAllocated : null);
