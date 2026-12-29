@@ -51,12 +51,14 @@ export function EmployeeLeavesPage() {
   async function handleApply(e) {
     e.preventDefault();
     const isPerm = form.leaveType === 'PERMISSION';
-    const isHalf = !isPerm && form.durationType === 'HALF_DAY';
+    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD';
+    const effectiveDuration = (isPerm || isFullDayOnly) ? 'FULL_DAY' : form.durationType;
+    const isHalf = !isPerm && effectiveDuration === 'HALF_DAY';
     const singleDay = isPerm || isHalf;
     try {
       await leaveApi.apply({
         leaveType: form.leaveType,
-        durationType: isPerm ? 'FULL_DAY' : form.durationType,
+        durationType: effectiveDuration,
         startDate: form.startDate,
         endDate: singleDay ? form.startDate : form.endDate,
         halfDayStartTime: singleDay ? form.halfDayStartTime : null,
@@ -87,7 +89,8 @@ export function EmployeeLeavesPage() {
   const activeBalances = modalSummary?.balances || balances;
   const selectedBal = activeBalances.find((b) => b.leaveType === form.leaveType);
   const isPermission = form.leaveType === 'PERMISSION';
-  const isHalfDay = !isPermission && form.durationType === 'HALF_DAY';
+  const isFullDayOnlyType = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD';
+  const isHalfDay = !isPermission && !isFullDayOnlyType && form.durationType === 'HALF_DAY';
   const isSingleDay = isPermission || isHalfDay;
 
   return (
@@ -203,8 +206,8 @@ export function EmployeeLeavesPage() {
             </select>
           </div>
 
-          {/* Full Day / Half Day Duration Selector (hidden for Permission, which always uses a time window) */}
-          {!isPermission && (
+          {/* Full Day / Half Day Duration Selector (hidden for Permission, Casual, Sick, and OD) */}
+          {!isPermission && !isFullDayOnlyType && (
             <div>
               <label className="block text-sm font-medium text-cryo-900 mb-1.5">Leave Duration</label>
               <div className="grid grid-cols-2 gap-2">

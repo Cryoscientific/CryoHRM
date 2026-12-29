@@ -217,10 +217,6 @@ export function AppLayout({ variant }) {
               </span>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-sky-50 to-cyan-50 px-3 py-1 text-[11px] sm:text-xs font-semibold text-cryo-800 border border-sky-200 shadow-sm shadow-sky-100/50 shrink-0">
-            <Snowflake className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-sky-500" />
-            {portalLabel}
-          </span>
         </header>
 
         <main className={`flex-1 max-w-7xl w-full mx-auto ${isAndroidApp ? 'android-main' : 'p-4 sm:p-6 lg:p-8'}`}>

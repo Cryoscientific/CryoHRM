@@ -96,7 +96,7 @@ function downloadSheetCsv(dept, date) {
 }
 
 export function AdminDashboardPage() {
-  const { isManager } = useAuth();
+  const { isHrAdmin, isManager } = useAuth();
   const navigate = useNavigate();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [data, setData] = useState(null);
