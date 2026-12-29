@@ -71,6 +71,9 @@ export function AttendancePage() {
   async function load() {
     setLoading(true);
     try {
+      if (isHrAdmin || isManager) {
+        await attendanceApi.process(date).catch(() => {});
+      }
       const [att, emps] = await Promise.all([attendanceApi.daily(date), employeeApi.list()]);
       setRows(att);
       setEmployees(emps);
