@@ -18,6 +18,7 @@ const HR_ADMIN_NAV = [
   { to: '/admin/departments', label: 'Departments', icon: Building2 },
   { to: '/admin/attendance', label: 'Attendance', icon: Clock },
   { to: '/admin/leaves', label: 'Leave Requests', icon: CalendarDays },
+  { to: '/admin/holidays', label: 'Holidays', icon: CalendarPlus },
   { to: '/admin/biometric', label: 'Terminals & Users', icon: Fingerprint },
   { to: '/admin/machine-logs', label: 'Machine Logs', icon: Terminal },
 ];
@@ -28,6 +29,7 @@ const MANAGER_VIEW_NAV = [
   { to: '/admin/departments', label: 'Departments', icon: Building2 },
   { to: '/admin/attendance', label: 'Attendance', icon: Clock },
   { to: '/admin/leaves', label: 'Leave Requests', icon: CalendarDays },
+  { to: '/admin/holidays', label: 'Holidays', icon: CalendarPlus },
 ];
 
 const DEPT_HEAD_NAV = [
@@ -37,6 +39,7 @@ const DEPT_HEAD_NAV = [
   { to: '/admin/attendance', label: 'Team Attendance', icon: Clock },
   { to: '/admin/leaves', label: 'Team Leaves', icon: CalendarDays },
   { to: '/admin/my-leaves', label: 'My Leaves', icon: CalendarPlus },
+  { to: '/admin/holidays', label: 'Holidays', icon: CalendarDays },
 ];
 
 const EMP_NAV = [
@@ -44,6 +47,7 @@ const EMP_NAV = [
   { to: '/employee/profile', label: 'My Profile', icon: UserCircle2 },
   { to: '/employee/attendance', label: 'My Attendance', icon: Clock },
   { to: '/employee/leaves', label: 'My Leaves', icon: CalendarDays },
+  { to: '/employee/holidays', label: 'Holidays', icon: CalendarPlus },
   { to: '/employee/password', label: 'Change Password', icon: KeyRound },
 ];
 

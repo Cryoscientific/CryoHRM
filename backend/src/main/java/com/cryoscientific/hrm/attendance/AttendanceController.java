@@ -104,6 +104,24 @@ public class AttendanceController {
                 id, req.status(), req.firstCheckIn(), req.lastCheckOut(), req.note(), actor);
     }
 
+    // --- Holidays (all authenticated users) ---
+
+    @GetMapping("/api/holidays")
+    public List<Map<String, Object>> holidays(@RequestParam(required = false) Integer year) {
+        int y = year != null ? year : LocalDate.now(attendanceService.getOrgZone()).getYear();
+        return CompanyHolidays.all().entrySet().stream()
+                .map(entry -> {
+                    LocalDate d = entry.getKey().atYear(y);
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("date", d.toString());
+                    m.put("day", d.getDayOfWeek().name().charAt(0) + d.getDayOfWeek().name().substring(1).toLowerCase());
+                    m.put("label", entry.getValue().label());
+                    m.put("shortCode", entry.getValue().shortCode());
+                    return m;
+                })
+                .toList();
+    }
+
     // --- EMPLOYEE Self-Service (always derived from JWT principal!) ---
 
     @GetMapping("/api/me/attendance/daily")

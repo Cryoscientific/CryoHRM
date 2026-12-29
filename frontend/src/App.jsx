@@ -18,6 +18,7 @@ import { AttendancePage } from './pages/admin/AttendancePage';
 import { LeavesAdminPage } from './pages/admin/LeavesAdminPage';
 import { MachineLogsPage } from './pages/admin/MachineLogsPage';
 import { BiometricPage } from './pages/admin/BiometricPage';
+import { HolidaysPage } from './pages/HolidaysPage';
 import { EmployeeDashboardPage } from './pages/employee/EmployeeDashboardPage';
 import { EmployeeProfilePage } from './pages/employee/EmployeeProfilePage';
 import { EmployeeAttendancePage } from './pages/employee/EmployeeAttendancePage';
@@ -186,6 +187,7 @@ export default function App() {
                 <Route path="departments/:id" element={<DepartmentDetailPage />} />
                 <Route path="attendance" element={<AttendancePage />} />
                 <Route path="leaves" element={<LeavesAdminPage />} />
+                <Route path="holidays" element={<HolidaysPage />} />
                 {/* Team Leader & Manager self-service leave application */}
                 <Route element={<RequireRoles roles={['DEPARTMENT_HEAD', 'MANAGER']} />}>
                   <Route path="my-leaves" element={<EmployeeLeavesPage />} />
@@ -205,6 +207,7 @@ export default function App() {
                 <Route path="profile" element={<EmployeeProfilePage />} />
                 <Route path="attendance" element={<EmployeeAttendancePage />} />
                 <Route path="leaves" element={<EmployeeLeavesPage />} />
+                <Route path="holidays" element={<HolidaysPage />} />
                 <Route path="password" element={<ChangePasswordPage />} />
               </Route>
             </Route>

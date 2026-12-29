@@ -88,13 +88,6 @@ export function DepartmentsPage() {
           <h1 className="text-2xl font-bold text-cryo-950">
             {isManager ? 'Departments' : 'My Department'}
           </h1>
-          <p className="text-sm text-slate-500">
-            {isHrAdmin
-              ? 'Assign a Department Lead (Team Leader) and a Manager (can manage one or more departments).'
-              : isManager
-                ? 'Departments assigned under your management.'
-                : 'Details of the department assigned under your leadership.'}
-          </p>
         </div>
         {isHrAdmin && (
           <button type="button" onClick={openCreate} className="btn-primary">

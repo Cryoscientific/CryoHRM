@@ -130,6 +130,7 @@ public class SecurityConfig {
                         // Authenticated user self-service endpoints
                         .requestMatchers(
                                 "/api/me/**",
+                                "/api/holidays",
                                 "/api/dashboard/me",
                                 "/api/auth/me",
                                 "/api/auth/logout",
