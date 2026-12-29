@@ -142,9 +142,11 @@ public class PushNotificationService {
 
         String name = requester.getFullName() != null ? requester.getFullName() : requester.getEmployeeId();
         String rolePrefix = requesterIsTeamLead ? "Team Lead " : "";
-        String durLabel = lr.getDurationType() == LeaveRequest.DurationType.HALF_DAY
-                ? "Half Day (" + lr.getHalfDayStartTime() + "–" + lr.getHalfDayEndTime() + ")"
-                : lr.getStartDate() + " to " + lr.getEndDate();
+        String durLabel = lr.getLeaveType() == LeaveRequest.LeaveType.PERMISSION
+                ? "Permission (" + lr.getStartDate() + ", " + lr.getHalfDayStartTime() + "–" + lr.getHalfDayEndTime() + ")"
+                : lr.getDurationType() == LeaveRequest.DurationType.HALF_DAY
+                        ? "Half Day (" + lr.getHalfDayStartTime() + "–" + lr.getHalfDayEndTime() + ")"
+                        : lr.getStartDate() + " to " + lr.getEndDate();
         String title = "New " + lr.getLeaveType() + " Request";
         String body = rolePrefix + name + " requested " + lr.getLeaveType() + " (" + durLabel + ").";
         sendAsync(tokens, title, body, "/admin/leaves", Map.of("type", "LEAVE_APPLIED", "requestId", String.valueOf(lr.getId())));

@@ -268,4 +268,21 @@ class LeaveControllerApprovalTest {
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
         assertEquals(LeaveRequest.Status.PENDING_MANAGER, leaveStore.get("lr-ops").getStatus());
     }
+
+    @Test
+    void employeeCanApplyTimeBoundPermissionWithSameApprovalFlow() {
+        UserPrincipal emp = new UserPrincipal("u-emp", "emp1", "emp@cryo.com", Role.EMPLOYEE, "EMP-01");
+        LocalDate day = LocalDate.of(2026, 12, 29);
+        var resp = controller.apply(emp, new LeaveController.ApplyLeaveRequest(
+                LeaveRequest.LeaveType.PERMISSION, day, day, "Bank errand",
+                null, "10:00", "11:30"));
+
+        assertEquals(HttpStatus.CREATED, resp.getStatusCode());
+        assertNotNull(resp.getBody());
+        assertEquals(LeaveRequest.LeaveType.PERMISSION, resp.getBody().getLeaveType());
+        assertEquals(0.0, resp.getBody().getTotalDays());
+        assertEquals("10:00", resp.getBody().getHalfDayStartTime());
+        assertEquals("11:30", resp.getBody().getHalfDayEndTime());
+        assertEquals(LeaveRequest.Status.PENDING, resp.getBody().getStatus());
+    }
 }

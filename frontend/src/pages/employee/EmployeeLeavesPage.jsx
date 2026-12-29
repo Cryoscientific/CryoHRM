@@ -50,21 +50,23 @@ export function EmployeeLeavesPage() {
 
   async function handleApply(e) {
     e.preventDefault();
-    const isHalf = form.durationType === 'HALF_DAY';
+    const isPerm = form.leaveType === 'PERMISSION';
+    const isHalf = !isPerm && form.durationType === 'HALF_DAY';
+    const singleDay = isPerm || isHalf;
     try {
       await leaveApi.apply({
         leaveType: form.leaveType,
-        durationType: form.durationType,
+        durationType: isPerm ? 'FULL_DAY' : form.durationType,
         startDate: form.startDate,
-        endDate: isHalf ? form.startDate : form.endDate,
-        halfDayStartTime: isHalf ? form.halfDayStartTime : null,
-        halfDayEndTime: isHalf ? form.halfDayEndTime : null,
+        endDate: singleDay ? form.startDate : form.endDate,
+        halfDayStartTime: singleDay ? form.halfDayStartTime : null,
+        halfDayEndTime: singleDay ? form.halfDayEndTime : null,
         reason: form.reason,
       });
       showToast(
         isDeptHead
-          ? 'Leave request submitted to Manager & Admin for approval.'
-          : 'Leave request submitted (Step 1: Team Leader → Step 2: Manager).',
+          ? `${isPerm ? 'Permission' : 'Leave'} request submitted to Manager & Admin for approval.`
+          : `${isPerm ? 'Permission' : 'Leave'} request submitted (Step 1: Team Leader → Step 2: Manager).`,
         'success',
       );
       setOpen(false);
@@ -78,7 +80,9 @@ export function EmployeeLeavesPage() {
   const balances = summary?.balances || [];
   const activeBalances = modalSummary?.balances || balances;
   const selectedBal = activeBalances.find((b) => b.leaveType === form.leaveType);
-  const isHalfDay = form.durationType === 'HALF_DAY';
+  const isPermission = form.leaveType === 'PERMISSION';
+  const isHalfDay = !isPermission && form.durationType === 'HALF_DAY';
+  const isSingleDay = isPermission || isHalfDay;
 
   return (
     <div className="space-y-6">
@@ -110,6 +114,8 @@ export function EmployeeLeavesPage() {
                 </div>
                 {b.leaveType === 'OD' ? (
                   <p className="mt-2 text-sm font-semibold text-cyan-800">Counted as Present</p>
+                ) : b.leaveType === 'PERMISSION' ? (
+                  <p className="mt-2 text-sm font-semibold text-sky-800">Time-Bound (No Quota)</p>
                 ) : b.eligible ? (
                   <>
                     <p className="mt-2 text-2xl font-bold text-cryo-950">
@@ -144,9 +150,13 @@ export function EmployeeLeavesPage() {
                   <tbody className="divide-y divide-sky-100/70">
                     {leaves.map((l) => (
                       <tr key={l.id} className="hover:bg-sky-50/40">
-                        <td className="px-5 py-3"><Badge tone={l.leaveType === 'WFH' || l.leaveType === 'OD' ? 'cyan' : 'blue'}>{l.leaveType}</Badge></td>
+                        <td className="px-5 py-3"><Badge tone={l.leaveType === 'WFH' || l.leaveType === 'OD' || l.leaveType === 'PERMISSION' ? 'cyan' : 'blue'}>{l.leaveType}</Badge></td>
                         <td className="px-5 py-3 whitespace-nowrap text-xs font-medium text-cryo-900">
-                          {l.durationType === 'HALF_DAY' ? (
+                          {l.leaveType === 'PERMISSION' ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-cyan-900">
+                              <Clock className="h-3 w-3" /> Permission ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
+                            </span>
+                          ) : l.durationType === 'HALF_DAY' ? (
                             <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-amber-900">
                               <Clock className="h-3 w-3" /> Half Day ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
                             </span>
@@ -155,9 +165,9 @@ export function EmployeeLeavesPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 whitespace-nowrap">
-                          {l.durationType === 'HALF_DAY' ? l.startDate : `${l.startDate} → ${l.endDate}`}
+                          {l.leaveType === 'PERMISSION' || l.durationType === 'HALF_DAY' ? l.startDate : `${l.startDate} → ${l.endDate}`}
                         </td>
-                        <td className="px-5 py-3">{l.totalDays}</td>
+                        <td className="px-5 py-3">{l.leaveType === 'PERMISSION' ? '—' : l.totalDays}</td>
                         <td className="px-5 py-3 text-slate-600">{l.reason}</td>
                         <td className="px-5 py-3 whitespace-nowrap">
                           <StatusBadge value={l.status} />
@@ -187,57 +197,83 @@ export function EmployeeLeavesPage() {
                 Work From Home {summary?.wfhEligible === false ? '(Not eligible for Trainee/Intern)' : '(2 / week)'}
               </option>
               <option value="OD">On Duty — OD (counted as Present)</option>
+              <option value="PERMISSION">Permission (time-bound short leave)</option>
             </select>
           </div>
 
-          {/* Full Day / Half Day Duration Selector */}
-          <div>
-            <label className="block text-sm font-medium text-cryo-900 mb-1.5">Leave Duration</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, durationType: 'FULL_DAY' })}
-                className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
-                  !isHalfDay
-                    ? 'border-sky-500 bg-sky-50 text-cryo-900 ring-1 ring-sky-400'
-                    : 'border-sky-200 bg-white text-slate-600 hover:bg-sky-50/50'
-                }`}
-              >
-                Full Day
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, durationType: 'HALF_DAY', endDate: form.startDate })}
-                className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
-                  isHalfDay
-                    ? 'border-sky-500 bg-sky-50 text-cryo-900 ring-1 ring-sky-400'
-                    : 'border-sky-200 bg-white text-slate-600 hover:bg-sky-50/50'
-                }`}
-              >
-                Half Day (0.5 day)
-              </button>
+          {/* Full Day / Half Day Duration Selector (hidden for Permission, which always uses a time window) */}
+          {!isPermission && (
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1.5">Leave Duration</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, durationType: 'FULL_DAY' })}
+                  className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+                    !isHalfDay
+                      ? 'border-sky-500 bg-sky-50 text-cryo-900 ring-1 ring-sky-400'
+                      : 'border-sky-200 bg-white text-slate-600 hover:bg-sky-50/50'
+                  }`}
+                >
+                  Full Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, durationType: 'HALF_DAY', endDate: form.startDate })}
+                  className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+                    isHalfDay
+                      ? 'border-sky-500 bg-sky-50 text-cryo-900 ring-1 ring-sky-400'
+                      : 'border-sky-200 bg-white text-slate-600 hover:bg-sky-50/50'
+                  }`}
+                >
+                  Half Day (0.5 day)
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Half-Day Timing Inputs + Quick Presets */}
-          {isHalfDay && (
+          {/* Time Limit Inputs + Quick Presets (for Permission or Half-Day) */}
+          {isSingleDay && (
             <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-cryo-900">Quick session:</span>
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, halfDayStartTime: '09:30', halfDayEndTime: '13:30' })}
-                  className="rounded-full border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-cryo-800 hover:bg-sky-100"
-                >
-                  Morning (09:30 – 13:30)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, halfDayStartTime: '14:00', halfDayEndTime: '18:00' })}
-                  className="rounded-full border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-cryo-800 hover:bg-sky-100"
-                >
-                  Afternoon (14:00 – 18:00)
-                </button>
+                <span className="text-xs font-semibold text-cryo-900">
+                  {isPermission ? 'Permission time limit:' : 'Quick session:'}
+                </span>
+                {isPermission ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, halfDayStartTime: '09:30', halfDayEndTime: '10:30' })}
+                      className="rounded-full border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-cryo-800 hover:bg-sky-100"
+                    >
+                      1 hr (09:30 – 10:30)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, halfDayStartTime: '16:00', halfDayEndTime: '18:00' })}
+                      className="rounded-full border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-cryo-800 hover:bg-sky-100"
+                    >
+                      2 hrs (16:00 – 18:00)
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, halfDayStartTime: '09:30', halfDayEndTime: '13:30' })}
+                      className="rounded-full border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-cryo-800 hover:bg-sky-100"
+                    >
+                      Morning (09:30 – 13:30)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, halfDayStartTime: '14:00', halfDayEndTime: '18:00' })}
+                      className="rounded-full border border-sky-200 bg-white px-2.5 py-1 text-xs font-medium text-cryo-800 hover:bg-sky-100"
+                    >
+                      Afternoon (14:00 – 18:00)
+                    </button>
+                  </>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -267,7 +303,7 @@ export function EmployeeLeavesPage() {
           {/* Live Available Leave Banner for selected leave type */}
           {selectedBal && (
             <div className={`rounded-xl border px-4 py-3 text-xs flex items-start gap-2.5 ${
-              selectedBal.leaveType === 'OD'
+              selectedBal.leaveType === 'OD' || selectedBal.leaveType === 'PERMISSION'
                 ? 'border-cyan-200 bg-cyan-50 text-cyan-900'
                 : selectedBal.eligible && selectedBal.available > 0
                   ? 'border-sky-200 bg-sky-50 text-cryo-900'
@@ -278,11 +314,13 @@ export function EmployeeLeavesPage() {
                 <p className="font-semibold">
                   {selectedBal.leaveType === 'OD'
                     ? 'On Duty (OD) is counted as PRESENT once approved (no quota limit).'
-                    : selectedBal.eligible
-                      ? `Available ${selectedBal.label}: ${selectedBal.available} day(s) left out of ${selectedBal.allocated}`
-                      : `${selectedBal.label} is not eligible for Trainee / Intern accounts.`}
+                    : selectedBal.leaveType === 'PERMISSION'
+                      ? 'Permission is a time-bound request using the same approval flow (does not deduct leave days).'
+                      : selectedBal.eligible
+                        ? `Available ${selectedBal.label}: ${selectedBal.available} day(s) left out of ${selectedBal.allocated}`
+                        : `${selectedBal.label} is not eligible for Trainee / Intern accounts.`}
                 </p>
-                {selectedBal.eligible && selectedBal.leaveType !== 'OD' && (
+                {selectedBal.eligible && selectedBal.leaveType !== 'OD' && selectedBal.leaveType !== 'PERMISSION' && (
                   <p className="mt-0.5 opacity-80">
                     Cycle: {selectedBal.cycle} · Used: {selectedBal.used} · Pending: {selectedBal.pending}
                   </p>
@@ -291,18 +329,18 @@ export function EmployeeLeavesPage() {
             </div>
           )}
 
-          <div className={`grid gap-3 ${isHalfDay ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          <div className={`grid gap-3 ${isSingleDay ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">{isHalfDay ? 'Date' : 'Start Date'}</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">{isSingleDay ? 'Date' : 'Start Date'}</label>
               <input
                 type="date"
                 required
                 className="input"
                 value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value, endDate: isHalfDay ? e.target.value : form.endDate })}
+                onChange={(e) => setForm({ ...form, startDate: e.target.value, endDate: isSingleDay ? e.target.value : form.endDate })}
               />
             </div>
-            {!isHalfDay && (
+            {!isSingleDay && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">End Date</label>
                 <input

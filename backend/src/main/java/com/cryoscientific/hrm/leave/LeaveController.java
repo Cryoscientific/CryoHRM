@@ -64,16 +64,28 @@ public class LeaveController {
     public ResponseEntity<LeaveRequest> apply(@AuthenticationPrincipal UserPrincipal principal,
                                               @Valid @RequestBody ApplyLeaveRequest req) {
         String empId = requireEmployeeId(principal);
-        LeaveRequest.DurationType durationType = req.durationType() != null
-                ? req.durationType()
-                : LeaveRequest.DurationType.FULL_DAY;
+        boolean isPermission = req.leaveType() == LeaveRequest.LeaveType.PERMISSION;
+        LeaveRequest.DurationType durationType = isPermission
+                ? LeaveRequest.DurationType.FULL_DAY
+                : (req.durationType() != null ? req.durationType() : LeaveRequest.DurationType.FULL_DAY);
         LocalDate effectiveStart = req.startDate();
-        LocalDate effectiveEnd = durationType == LeaveRequest.DurationType.HALF_DAY ? effectiveStart : req.endDate();
+        LocalDate effectiveEnd = (isPermission || durationType == LeaveRequest.DurationType.HALF_DAY) ? effectiveStart : req.endDate();
         String halfStart = null;
         String halfEnd = null;
         double days;
 
-        if (durationType == LeaveRequest.DurationType.HALF_DAY) {
+        if (isPermission) {
+            if (req.halfDayStartTime() == null || req.halfDayStartTime().isBlank()
+                    || req.halfDayEndTime() == null || req.halfDayEndTime().isBlank()) {
+                throw ApiException.badRequest("Please specify start and end time for a permission request.");
+            }
+            halfStart = req.halfDayStartTime().trim();
+            halfEnd = req.halfDayEndTime().trim();
+            if (halfEnd.compareTo(halfStart) <= 0) {
+                throw ApiException.badRequest("Permission end time must be after start time.");
+            }
+            days = 0;
+        } else if (durationType == LeaveRequest.DurationType.HALF_DAY) {
             if (req.halfDayStartTime() == null || req.halfDayStartTime().isBlank()
                     || req.halfDayEndTime() == null || req.halfDayEndTime().isBlank()) {
                 throw ApiException.badRequest("Please specify start and end time for a half-day leave.");

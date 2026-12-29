@@ -122,7 +122,8 @@ public class AttendanceService {
                 .map(LeaveRequest::getInternalEmployeeId)
                 .collect(Collectors.toSet());
         Set<String> onLeaveEmployeeIds = approvedToday.stream()
-                .filter(lr -> lr.getLeaveType() != LeaveRequest.LeaveType.OD)
+                .filter(lr -> lr.getLeaveType() != LeaveRequest.LeaveType.OD
+                        && lr.getLeaveType() != LeaveRequest.LeaveType.PERMISSION)
                 .map(LeaveRequest::getInternalEmployeeId)
                 .collect(Collectors.toSet());
 
@@ -234,7 +235,9 @@ public class AttendanceService {
                 .filter(lr -> employeeId.equals(lr.getInternalEmployeeId()))
                 .toList();
         boolean onOd = approvedForEmp.stream().anyMatch(lr -> lr.getLeaveType() == LeaveRequest.LeaveType.OD);
-        boolean onLeave = approvedForEmp.stream().anyMatch(lr -> lr.getLeaveType() != LeaveRequest.LeaveType.OD);
+        boolean onLeave = approvedForEmp.stream()
+                .anyMatch(lr -> lr.getLeaveType() != LeaveRequest.LeaveType.OD
+                        && lr.getLeaveType() != LeaveRequest.LeaveType.PERMISSION);
 
         AttendanceCalculator.DailyComputation comp = calculator.calculate(date, punchTimes, shift, onLeave, zone, isToday);
         if (onOd && comp.status() != AttendanceDaily.Status.PRESENT && comp.status() != AttendanceDaily.Status.HALF_DAY) {

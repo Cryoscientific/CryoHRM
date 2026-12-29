@@ -150,13 +150,20 @@ export function LeavesAdminPage() {
                           title="Click to check available leave balance"
                           className="inline-flex items-center gap-1 hover:scale-105 transition-transform cursor-pointer"
                         >
-                          <Badge tone={l.leaveType === 'WFH' || l.leaveType === 'OD' ? 'cyan' : 'blue'}>
+                          <Badge tone={l.leaveType === 'WFH' || l.leaveType === 'OD' || l.leaveType === 'PERMISSION' ? 'cyan' : 'blue'}>
                             {l.leaveType} <Info className="h-3 w-3 opacity-75" />
                           </Badge>
                         </button>
                       </td>
                       <td className="px-5 py-3 whitespace-nowrap">
-                        {l.durationType === 'HALF_DAY' ? (
+                        {l.leaveType === 'PERMISSION' ? (
+                          <div>
+                            <span className="font-medium text-cryo-950">{l.startDate}</span>
+                            <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-cyan-800">
+                              <Clock className="h-3 w-3" /> Permission ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
+                            </span>
+                          </div>
+                        ) : l.durationType === 'HALF_DAY' ? (
                           <div>
                             <span className="font-medium text-cryo-950">{l.startDate}</span>
                             <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-amber-800">
@@ -170,7 +177,7 @@ export function LeavesAdminPage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-5 py-3">{l.totalDays}</td>
+                      <td className="px-5 py-3">{l.leaveType === 'PERMISSION' ? '—' : l.totalDays}</td>
                       <td className="px-5 py-3 text-slate-600 max-w-xs truncate" title={l.reason}>{l.reason}</td>
                       <td className="px-5 py-3 whitespace-nowrap">
                         <StatusBadge value={l.status} />
@@ -256,6 +263,8 @@ export function LeavesAdminPage() {
                     <div className="text-right shrink-0">
                       {b.leaveType === 'OD' ? (
                         <Badge tone="cyan">Present</Badge>
+                      ) : b.leaveType === 'PERMISSION' ? (
+                        <Badge tone="cyan">Time-bound</Badge>
                       ) : b.eligible ? (
                         <p className="text-lg font-bold text-cryo-950">
                           {b.available} <span className="text-xs font-normal text-slate-500">/ {b.allocated}</span>
