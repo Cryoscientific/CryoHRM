@@ -159,12 +159,10 @@ public class AttendanceController {
         Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
         for (AttendanceDaily r : rawRows) {
             if (r.getDate() == null) continue;
-            if (r.getFirstCheckIn() == null && !r.isManualOverride()) {
-                if (CompanyHolidays.isHoliday(r.getDate())) {
-                    r.setStatus(AttendanceDaily.Status.ON_LEAVE);
-                } else if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
-                    r.setStatus(AttendanceDaily.Status.WEEK_OFF);
-                }
+            // Exclude Sundays and company holidays from My Attendance list & summary counts
+            if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY
+                    || CompanyHolidays.isHoliday(r.getDate())) {
+                continue;
             }
             AttendanceDaily existing = byDate.get(r.getDate());
             if (existing == null) {

@@ -406,12 +406,10 @@ public class DashboardController {
         Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
         for (AttendanceDaily r : rawMonthRows) {
             if (r.getDate() == null) continue;
-            if (r.getFirstCheckIn() == null && !r.isManualOverride()) {
-                if (com.cryoscientific.hrm.attendance.CompanyHolidays.isHoliday(r.getDate())) {
-                    r.setStatus(AttendanceDaily.Status.ON_LEAVE);
-                } else if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
-                    r.setStatus(AttendanceDaily.Status.WEEK_OFF);
-                }
+            // Exclude Sundays and company holidays from attendance summary & history
+            if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY
+                    || com.cryoscientific.hrm.attendance.CompanyHolidays.isHoliday(r.getDate())) {
+                continue;
             }
             AttendanceDaily existing = byDate.get(r.getDate());
             if (existing == null

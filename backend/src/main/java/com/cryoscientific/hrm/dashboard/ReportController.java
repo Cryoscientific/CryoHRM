@@ -347,17 +347,6 @@ public class ReportController {
                     com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
             if (holiday != null || isSunday) {
                 holidayDays++;
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("sNo", sNo++);
-                row.put("date", d.format(PERIOD_FMT));
-                row.put("isoDate", d.toString());
-                row.put("status", holiday != null ? "HOLIDAY" : "WEEK_OFF");
-                row.put("statusLabel", holiday != null ? holiday.label() : "Sunday");
-                row.put("loginTime", "—");
-                row.put("logoutTime", "—");
-                row.put("workMinutes", 0L);
-                row.put("breakMinutes", 0L);
-                rows.add(row);
                 continue;
             }
 
