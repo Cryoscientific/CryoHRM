@@ -96,10 +96,11 @@ function downloadSheetCsv(dept, date) {
 }
 
 export function AdminDashboardPage() {
-  const { isHrAdmin, isManager } = useAuth();
+  const { user, isHrAdmin, isManager } = useAuth();
   const navigate = useNavigate();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [data, setData] = useState(null);
+  const [myDash, setMyDash] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedDept, setSelectedDept] = useState(null);
   const [handshaking, setHandshaking] = useState(false);
@@ -108,8 +109,12 @@ export function AdminDashboardPage() {
   async function load() {
     setLoading(true);
     try {
-      const dash = await dashboardApi.hr({ date });
+      const [dash, selfDash] = await Promise.all([
+        dashboardApi.hr({ date }),
+        user?.employeeId ? dashboardApi.me().catch(() => null) : Promise.resolve(null),
+      ]);
       setData(dash);
+      setMyDash(selfDash);
     } catch (err) {
       showToast(getErrorMessage(err, 'Failed to load dashboard.'), 'error');
     } finally {
@@ -140,7 +145,40 @@ export function AdminDashboardPage() {
   const departments = data.departmentBreakdown || [];
   const employeeSheet = data.employeeSheet || [];
 
-  // Team Leader View: Legend (On Roll / Present) -> Employee List -> Per-Employee Chart Analysis
+  const personalCard = myDash?.profile ? (
+    <div className="card p-5 border-t-4 border-t-sky-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700">My Details</p>
+          <h2 className="text-lg font-bold text-cryo-950">{myDash.profile.fullName}</h2>
+          <p className="text-xs text-slate-500">
+            <span className="font-mono font-semibold text-cryo-800">{myDash.profile.employeeId}</span> · {myDash.profile.designation || 'Staff'}
+          </p>
+        </div>
+        {myDash.todayAttendance?.status && <StatusBadge value={myDash.todayAttendance.status} />}
+      </div>
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+        <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2.5">
+          <p className="text-[10px] font-semibold uppercase text-emerald-700">Today's Login</p>
+          <p className="text-sm font-bold text-emerald-950 mt-0.5">{formatTime(myDash.todayAttendance?.firstCheckIn)}</p>
+        </div>
+        <div className="rounded-xl bg-sky-50/70 border border-sky-200 px-3.5 py-2.5">
+          <p className="text-[10px] font-semibold uppercase text-sky-700">Last Logout</p>
+          <p className="text-sm font-bold text-cryo-950 mt-0.5">{formatTime(myDash.todayAttendance?.lastCheckOut)}</p>
+        </div>
+        <div className="rounded-xl bg-cyan-50/70 border border-cyan-200 px-3.5 py-2.5">
+          <p className="text-[10px] font-semibold uppercase text-cyan-700">Active Hours</p>
+          <p className="text-sm font-bold text-cyan-950 mt-0.5">{formatMinutes(myDash.activeDurationMinutes ?? myDash.todayAttendance?.totalWorkMinutes ?? 0)}</p>
+        </div>
+        <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 px-3.5 py-2.5">
+          <p className="text-[10px] font-semibold uppercase text-indigo-700">Tomorrow</p>
+          <p className="text-xs font-bold text-indigo-950 mt-0.5 truncate">{myDash.tomorrow?.label || 'Working Day'}</p>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  // Team Leader View: Own Details -> Legend (On Roll / Present) -> Employee List -> Per-Employee Chart Analysis
   if (!isManager) {
     const teamHoursBar = employeeSheet.map((r) => ({
       name: r.fullName,
@@ -149,6 +187,7 @@ export function AdminDashboardPage() {
 
     return (
       <div className="space-y-6">
+        {personalCard}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-cryo-950">Team Leader Dashboard</h1>
@@ -286,6 +325,7 @@ export function AdminDashboardPage() {
   // 3. Pie chart analysis (attendance % per dept, working hours pie, login/logout/status pies + 7-day trend)
   return (
     <div className="space-y-6">
+      {personalCard}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-cryo-950">Manager Dashboard</h1>

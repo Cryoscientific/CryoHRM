@@ -9,7 +9,7 @@ import { reportApi, leaveApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { Modal, PageLoader, StatCard, StatusBadge, Badge, EmptyState, formatMinutes } from '../../components/Ui';
+import { Modal, PageLoader, StatCard, StatusBadge, Badge, EmptyState, formatMinutes, formatDate } from '../../components/Ui';
 import { ReportHeader, COMPANY_NAME, COMPANY_ADDRESS } from '../../components/ReportHeader';
 import { downloadCsvFile, printReportPage } from '../../native/fileActions';
 
@@ -167,9 +167,8 @@ export function EmployeeDetailPage() {
         <InfoItem label="Phone" value={emp.phone} />
         <InfoItem label="Department" value={emp.departmentName} />
         <InfoItem label="Designation" value={emp.designation} />
-        <InfoItem label="Reporting Manager" value={emp.reportingManagerId || 'Not assigned'} />
         <InfoItem label="Employment Type" value={emp.employmentType === 'INTERN' ? 'Intern / Trainee' : 'Employee (Full Time)'} />
-        <InfoItem label="Joining Date" value={emp.joiningDate} />
+        <InfoItem label="Joining Date" value={formatDate(emp.joiningDate)} />
         <InfoItem label="Address" value={[emp.address?.street, emp.address?.city, emp.address?.state, emp.address?.postalCode].filter(Boolean).join(', ')} />
         <InfoItem
           label="Bank Details"
@@ -180,16 +179,21 @@ export function EmployeeDetailPage() {
       </div>
 
       {/* Available Leave Slots (hidden when downloading/printing PDF report) */}
-      {leaveSummary?.balances?.length > 0 && (
+      {(() => {
+        const isInternEmp = leaveSummary?.employeeCategory === 'TRAINEE_INTERN';
+        const filteredBalances = (leaveSummary?.balances || []).filter((b) =>
+          isInternEmp
+            ? (b.leaveType === 'CASUAL' || b.leaveType === 'SICK')
+            : (b.leaveType === 'CASUAL' || b.leaveType === 'SICK' || (b.leaveType === 'WFH' && b.eligible)),
+        );
+        if (filteredBalances.length === 0) return null;
+        return (
         <div className="no-print space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-cryo-950">
-              Available Leave Slots ({leaveSummary.leaveYearLabel})
+              Available Leave Slots
             </h2>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-slate-500">
-                {leaveSummary.leaveYearStart} to {leaveSummary.leaveYearEnd} · {leaveSummary.employeeCategory === 'TRAINEE_INTERN' ? 'Trainee / Intern' : 'Full-Time'}
-              </span>
               {canEditQuota && (
                 <button type="button" onClick={openQuotaModal} className="btn-secondary text-xs px-3 py-1.5">
                   <Edit3 className="h-3.5 w-3.5" /> Edit Granted Leaves
@@ -197,8 +201,8 @@ export function EmployeeDetailPage() {
               )}
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {leaveSummary.balances.map((b) => (
+          <div className={`grid gap-4 sm:grid-cols-2 ${filteredBalances.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+            {filteredBalances.map((b) => (
               <div key={b.leaveType} className={`card p-4 border-t-4 ${b.eligible ? 'border-t-sky-500' : 'border-t-slate-300'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-cryo-900">{b.label}</p>
@@ -207,25 +211,18 @@ export function EmployeeDetailPage() {
                     <Badge tone={b.eligible ? 'blue' : 'slate'}>{b.leaveType}</Badge>
                   </div>
                 </div>
-                {b.leaveType === 'OD' ? (
-                  <p className="mt-2 text-sm font-semibold text-cyan-800">Counted as Present</p>
-                ) : b.eligible ? (
-                  <>
-                    <p className="mt-1.5 text-xl font-bold text-cryo-950">
-                      {b.available} <span className="text-xs font-normal text-slate-500">/ {b.allocated} left</span>
-                    </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      {b.cycle} · Used: {b.used} · Pending: {b.pending}
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-2 text-xs font-semibold text-slate-500">{b.cycle}</p>
-                )}
+                <p className="mt-1.5 text-xl font-bold text-cryo-950">
+                  {b.available} <span className="text-xs font-normal text-slate-500">/ {b.allocated} left</span>
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Used: {b.used} · Pending: {b.pending}
+                </p>
               </div>
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Formal Printable Employee Attendance Report */}
       <div className="card print-area p-6">

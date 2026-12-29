@@ -303,8 +303,17 @@ public class ReportController {
         List<LocalDate> workingDates = effectiveStart.isAfter(end) ? List.of() : allDatesInRange(effectiveStart, end);
         List<AttendanceDaily> empRange = attendanceDailyRepository
                 .findByInternalEmployeeIdAndDateBetweenOrderByDateDesc(emp.getEmployeeId(), effectiveStart, end);
-        Map<LocalDate, AttendanceDaily> dailyByDate = empRange.stream()
-                .collect(Collectors.toMap(AttendanceDaily::getDate, d -> d, (a, b) -> a));
+        Map<LocalDate, AttendanceDaily> dailyByDate = new LinkedHashMap<>();
+        for (AttendanceDaily r : empRange) {
+            if (r.getDate() == null) continue;
+            AttendanceDaily existing = dailyByDate.get(r.getDate());
+            if (existing == null
+                    || (existing.getFirstCheckIn() == null && r.getFirstCheckIn() != null)
+                    || (r.isManualOverride() && !existing.isManualOverride())
+                    || (r.getUpdatedAt() != null && (existing.getUpdatedAt() == null || r.getUpdatedAt().isAfter(existing.getUpdatedAt())))) {
+                dailyByDate.put(r.getDate(), r);
+            }
+        }
         // Refresh today's attendance summary from raw logs so punch/break rules are always up-to-date
         // (processDateForEmployee respects manualOverride and will not overwrite HR edits)
         if (!effectiveStart.isAfter(today) && !end.isBefore(today)) {
@@ -331,7 +340,27 @@ public class ReportController {
         Instant now = Instant.now();
 
         int sNo = 1;
+        int holidayDays = 0;
         for (LocalDate d : workingDates) {
+            boolean isSunday = d.getDayOfWeek() == DayOfWeek.SUNDAY;
+            com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday holiday =
+                    com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
+            if (holiday != null || isSunday) {
+                holidayDays++;
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("sNo", sNo++);
+                row.put("date", d.format(PERIOD_FMT));
+                row.put("isoDate", d.toString());
+                row.put("status", holiday != null ? "HOLIDAY" : "WEEK_OFF");
+                row.put("statusLabel", holiday != null ? holiday.label() : "Sunday");
+                row.put("loginTime", "—");
+                row.put("logoutTime", "—");
+                row.put("workMinutes", 0L);
+                row.put("breakMinutes", 0L);
+                rows.add(row);
+                continue;
+            }
+
             AttendanceDaily rec = dailyByDate.get(d);
             LeaveRequest matchingLeave = empLeaves.stream()
                     .filter(lr -> !d.isBefore(lr.getStartDate()) && !d.isAfter(lr.getEndDate()))
@@ -411,7 +440,7 @@ public class ReportController {
             ));
         }
 
-        int totalDays = workingDates.size();
+        int totalDays = Math.max(0, workingDates.size() - holidayDays);
         double attendancePct = totalDays > 0 ? Math.round((presentDays * 1000.0) / totalDays) / 10.0 : 0.0;
         long avgLoginMins = loginDays > 0 ? Math.round((double) loginMinsSum / loginDays) : -1;
         long avgBreakMins = breakDays > 0 ? Math.round((double) totalBreakMins / breakDays) : 0;

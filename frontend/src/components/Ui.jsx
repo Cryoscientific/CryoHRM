@@ -67,6 +67,7 @@ export function StatusBadge({ value }) {
     ON_NOTICE: 'amber',
     UNLINKED: 'amber',
     ON_LEAVE: 'blue',
+    HOLIDAY: 'indigo',
     DEPARTMENT_HEAD: 'cyan',
     MANAGER: 'indigo',
     HR_ADMIN: 'indigo',

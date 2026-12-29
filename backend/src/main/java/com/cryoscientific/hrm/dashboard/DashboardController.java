@@ -401,17 +401,58 @@ public class DashboardController {
             }
         }
 
-        List<AttendanceDaily> monthRows = attendanceDailyRepository
+        List<AttendanceDaily> rawMonthRows = attendanceDailyRepository
                 .findByInternalEmployeeIdAndDateBetweenOrderByDateDesc(empId, ym.atDay(1), ym.atEndOfMonth());
+        Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
+        for (AttendanceDaily r : rawMonthRows) {
+            if (r.getDate() == null) continue;
+            AttendanceDaily existing = byDate.get(r.getDate());
+            if (existing == null
+                    || (existing.getFirstCheckIn() == null && r.getFirstCheckIn() != null)
+                    || (r.isManualOverride() && !existing.isManualOverride())
+                    || (r.getUpdatedAt() != null && (existing.getUpdatedAt() == null || r.getUpdatedAt().isAfter(existing.getUpdatedAt())))) {
+                byDate.put(r.getDate(), r);
+            }
+        }
+        List<AttendanceDaily> monthRows = List.copyOf(byDate.values());
 
         long presentDays = monthRows.stream().filter(r -> r.getStatus() == AttendanceDaily.Status.PRESENT || r.getStatus() == AttendanceDaily.Status.HALF_DAY).count();
         long absentDays = monthRows.stream().filter(r -> r.getStatus() == AttendanceDaily.Status.ABSENT).count();
         long leaveDays = monthRows.stream().filter(r -> r.getStatus() == AttendanceDaily.Status.ON_LEAVE).count();
         long lateArrivals = monthRows.stream().filter(r -> r.getLateMinutes() > 0).count();
 
+        LocalDate tomorrow = today.plusDays(1);
+        boolean tomorrowSunday = tomorrow.getDayOfWeek() == java.time.DayOfWeek.SUNDAY;
+        com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday tomorrowHoliday =
+                com.cryoscientific.hrm.attendance.CompanyHolidays.find(tomorrow);
+        Map<String, Object> tomorrowInfo = new LinkedHashMap<>();
+        tomorrowInfo.put("date", tomorrow.toString());
+        tomorrowInfo.put("isSunday", tomorrowSunday);
+        tomorrowInfo.put("isHoliday", tomorrowHoliday != null);
+        tomorrowInfo.put("holidayLabel", tomorrowHoliday != null ? tomorrowHoliday.label() : null);
+        tomorrowInfo.put("isLeaveDay", tomorrowSunday || tomorrowHoliday != null);
+        tomorrowInfo.put("label", tomorrowHoliday != null
+                ? "Holiday — " + tomorrowHoliday.label()
+                : tomorrowSunday ? "Sunday (Week Off)" : "Working Day");
+
+        List<Map<String, Object>> upcomingHolidays = new ArrayList<>();
+        for (int i = 0; i < 365 && upcomingHolidays.size() < 4; i++) {
+            LocalDate d = today.plusDays(i);
+            com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday h =
+                    com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
+            if (h != null) {
+                upcomingHolidays.add(Map.of(
+                        "date", d.toString(),
+                        "label", h.label()
+                ));
+            }
+        }
+
         res.put("profile", profile);
         res.put("todayAttendance", todayRec);
         res.put("activeDurationMinutes", activeDurationMinutes);
+        res.put("tomorrow", tomorrowInfo);
+        res.put("upcomingHolidays", upcomingHolidays);
         res.put("monthlySummary", Map.of(
                 "presentDays", presentDays,
                 "absentDays", absentDays,

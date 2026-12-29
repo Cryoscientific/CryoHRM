@@ -84,9 +84,6 @@ export function LeavesAdminPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-cryo-950">Leave Requests</h1>
-          <p className="text-sm text-slate-500">
-            2-step approval: Team Leader (Step 1) → Manager / HR Admin (Final). Click any type badge for balance.
-          </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
           {(isDeptHead || (user?.role === 'MANAGER' && user?.employeeId)) && (
