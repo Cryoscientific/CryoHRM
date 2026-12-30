@@ -164,6 +164,15 @@ export function LeavesAdminPage() {
                               <Clock className="h-3 w-3" /> Permission ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
                             </span>
                           </div>
+                        ) : l.leaveType === 'COMPOFF' ? (
+                          <div>
+                            <span className="font-medium text-cryo-950">{formatDate(l.startDate)}</span>
+                            {l.compOffWorkedDate && (
+                              <span className="block text-[11px] font-semibold text-cyan-800 mt-0.5">
+                                Worked on: {formatDate(l.compOffWorkedDate)}{l.compOffWorkedReason ? ` (${l.compOffWorkedReason})` : ''}
+                              </span>
+                            )}
+                          </div>
                         ) : l.durationType === 'HALF_DAY' ? (
                           <div>
                             <span className="font-medium text-cryo-950">{formatDate(l.startDate)}</span>

@@ -150,7 +150,7 @@ class LeaveControllerApprovalTest {
         UserPrincipal tl = new UserPrincipal("u-tl", "tl1", "tl@cryo.com", Role.DEPARTMENT_HEAD, "TL-01");
         LocalDate day = LocalDate.of(2026, 12, 28);
         var resp = controller.apply(tl, new LeaveController.ApplyLeaveRequest(
-                LeaveRequest.LeaveType.CASUAL, day, day, "Personal work", null, null, null));
+                LeaveRequest.LeaveType.CASUAL, day, day, "Personal work", null, null, null, null));
 
         assertEquals(HttpStatus.CREATED, resp.getStatusCode());
         assertNotNull(resp.getBody());
@@ -213,7 +213,7 @@ class LeaveControllerApprovalTest {
         LocalDate day = LocalDate.of(2026, 12, 29);
         var resp = controller.apply(emp, new LeaveController.ApplyLeaveRequest(
                 LeaveRequest.LeaveType.CASUAL, day, day, "Clinic visit",
-                LeaveRequest.DurationType.HALF_DAY, "09:30", "13:30"));
+                LeaveRequest.DurationType.HALF_DAY, "09:30", "13:30", null));
 
         assertEquals(HttpStatus.CREATED, resp.getStatusCode());
         assertNotNull(resp.getBody());
@@ -276,7 +276,7 @@ class LeaveControllerApprovalTest {
         LocalDate day = LocalDate.of(2026, 12, 29);
         var resp = controller.apply(emp, new LeaveController.ApplyLeaveRequest(
                 LeaveRequest.LeaveType.PERMISSION, day, day, "Bank errand",
-                null, "10:00", "11:30"));
+                null, "10:00", "11:30", null));
 
         assertEquals(HttpStatus.CREATED, resp.getStatusCode());
         assertNotNull(resp.getBody());

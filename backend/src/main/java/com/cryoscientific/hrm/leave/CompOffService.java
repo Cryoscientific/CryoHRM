@@ -58,6 +58,7 @@ public class CompOffService {
         }
 
         List<LeaveRequest> empLeaves = leaveRequestRepository.findByInternalEmployeeIdOrderByCreatedAtDesc(empId);
+        Set<LocalDate> claimedDates = new HashSet<>();
         double used = 0;
         double pending = 0;
         for (LeaveRequest lr : empLeaves) {
@@ -66,10 +67,17 @@ public class CompOffService {
                     || lr.getStatus() == LeaveRequest.Status.CANCEL_PENDING
                     || lr.getStatus() == LeaveRequest.Status.CANCEL_PENDING_MANAGER) {
                 used += Math.max(0, lr.getTotalDays());
+                if (lr.getCompOffWorkedDate() != null) claimedDates.add(lr.getCompOffWorkedDate());
             } else if (lr.getStatus() == LeaveRequest.Status.PENDING
                     || lr.getStatus() == LeaveRequest.Status.PENDING_MANAGER) {
                 pending += Math.max(0, lr.getTotalDays());
+                if (lr.getCompOffWorkedDate() != null) claimedDates.add(lr.getCompOffWorkedDate());
             }
+        }
+
+        for (Map<String, Object> entry : dates) {
+            LocalDate d = LocalDate.parse(String.valueOf(entry.get("date")));
+            entry.put("claimed", claimedDates.contains(d));
         }
 
         double earned = dates.size();

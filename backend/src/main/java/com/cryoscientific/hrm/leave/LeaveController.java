@@ -48,7 +48,8 @@ public class LeaveController {
             @NotBlank String reason,
             LeaveRequest.DurationType durationType,
             String halfDayStartTime,
-            String halfDayEndTime
+            String halfDayEndTime,
+            LocalDate compOffWorkedDate
     ) {}
 
     public record ReviewRequest(String reviewNote) {}
@@ -115,7 +116,9 @@ public class LeaveController {
             throw ApiException.badRequest("Work From Home (WFH) is not eligible for Trainee / Intern accounts.");
         }
 
-        // Validate Comp-Off balance against earned Sunday/holiday work days
+        // Validate Comp-Off balance and selected worked Sunday/holiday date
+        LocalDate compOffWorkedDate = null;
+        String compOffWorkedReason = null;
         if (req.leaveType() == LeaveRequest.LeaveType.COMPOFF) {
             Map<String, Object> compOff = compOffService.computeForEmployee(empId);
             double available = ((Number) compOff.get("available")).doubleValue();
@@ -123,6 +126,20 @@ public class LeaveController {
                 throw ApiException.badRequest(
                         "Insufficient Comp-Off balance. Available: " + available + " day(s), requested: " + days + " day(s).");
             }
+            if (req.compOffWorkedDate() == null) {
+                throw ApiException.badRequest("Please select the worked Sunday or holiday date to claim Comp-Off.");
+            }
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> compDates = (List<Map<String, Object>>) compOff.get("dates");
+            Map<String, Object> matched = compDates.stream()
+                    .filter(cd -> req.compOffWorkedDate().toString().equals(cd.get("date")))
+                    .findFirst()
+                    .orElseThrow(() -> ApiException.badRequest("Selected date is not an earned Comp-Off day."));
+            if (Boolean.TRUE.equals(matched.get("claimed"))) {
+                throw ApiException.badRequest("That Comp-Off date has already been claimed.");
+            }
+            compOffWorkedDate = req.compOffWorkedDate();
+            compOffWorkedReason = String.valueOf(matched.get("reason"));
         }
 
         // Validate against monthly quota (CASUAL 2/month), Mar–Feb yearly quota (SICK 10/year), or Mon–Sun weekly quota (WFH 2/week)
@@ -164,6 +181,8 @@ public class LeaveController {
                 .durationType(durationType)
                 .halfDayStartTime(halfStart)
                 .halfDayEndTime(halfEnd)
+                .compOffWorkedDate(compOffWorkedDate)
+                .compOffWorkedReason(compOffWorkedReason)
                 .reason(req.reason().trim())
                 .status(initialStatus)
                 .createdAt(now)

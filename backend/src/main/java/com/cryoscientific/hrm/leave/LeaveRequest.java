@@ -52,6 +52,10 @@ public class LeaveRequest {
     private String halfDayStartTime; // e.g., "09:30" (used when durationType == HALF_DAY)
     private String halfDayEndTime;   // e.g., "13:30" (used when durationType == HALF_DAY)
 
+    // Comp-Off worked day metadata (the Sunday/holiday the employee came to office to earn this Comp-Off)
+    private LocalDate compOffWorkedDate;
+    private String compOffWorkedReason;
+
     private String reason;
 
     @Builder.Default

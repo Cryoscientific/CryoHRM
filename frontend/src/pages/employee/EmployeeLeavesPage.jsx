@@ -13,6 +13,7 @@ const EMPTY_FORM = {
   endDate: '',
   halfDayStartTime: '09:30',
   halfDayEndTime: '13:30',
+  compOffWorkedDate: '',
   reason: '',
 };
 
@@ -63,6 +64,7 @@ export function EmployeeLeavesPage() {
         endDate: singleDay ? form.startDate : form.endDate,
         halfDayStartTime: singleDay ? form.halfDayStartTime : null,
         halfDayEndTime: singleDay ? form.halfDayEndTime : null,
+        compOffWorkedDate: form.leaveType === 'COMPOFF' ? (form.compOffWorkedDate || null) : null,
         reason: form.reason,
       });
       showToast(
@@ -197,6 +199,10 @@ export function EmployeeLeavesPage() {
                             <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-cyan-900">
                               <Clock className="h-3 w-3" /> Permission ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
                             </span>
+                          ) : l.leaveType === 'COMPOFF' && l.compOffWorkedDate ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-cyan-900">
+                              Worked: {formatDate(l.compOffWorkedDate)}
+                            </span>
                           ) : l.durationType === 'HALF_DAY' ? (
                             <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-amber-900">
                               <Clock className="h-3 w-3" /> Half Day ({l.halfDayStartTime || '—'}–{l.halfDayEndTime || '—'})
@@ -254,6 +260,30 @@ export function EmployeeLeavesPage() {
               <option value="OTHERS">Others</option>
             </select>
           </div>
+
+          {form.leaveType === 'COMPOFF' && (
+            <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3.5 space-y-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-cyan-900">
+                Select Worked Leave Day
+              </label>
+              <select
+                required
+                className="input"
+                value={form.compOffWorkedDate}
+                onChange={(e) => setForm({ ...form, compOffWorkedDate: e.target.value })}
+              >
+                <option value="">Select earned date</option>
+                {(summary?.compOff?.dates || []).filter((cd) => !cd.claimed).map((cd) => (
+                  <option key={cd.date} value={cd.date}>
+                    {cd.displayDate} — {cd.reason}
+                  </option>
+                ))}
+              </select>
+              {(summary?.compOff?.dates || []).filter((cd) => !cd.claimed).length === 0 && (
+                <p className="text-xs text-rose-700">No unclaimed Comp-Off dates available.</p>
+              )}
+            </div>
+          )}
 
           {/* Full Day / Half Day Duration Selector (hidden for Permission, Casual, Sick, and OD) */}
           {!isPermission && !isFullDayOnlyType && (
