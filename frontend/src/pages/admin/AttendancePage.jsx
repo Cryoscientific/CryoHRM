@@ -96,11 +96,15 @@ export function AttendancePage() {
     }
   }
 
-  async function decideRaiseRequest(id, approve) {
-    const note = window.prompt(approve ? 'Optional approval note:' : 'Reason for rejection:') ?? '';
+  async function decideRaiseRequest(rq, approve) {
+    const summary = `Employee: ${rq.employeeName || rq.internalEmployeeId}\nDate: ${formatDate(rq.date)}\nGiven Login Time: ${rq.requestedLoginTime}\nRaised At: ${formatDateTime(rq.raisedAt)}`;
+    const note = window.prompt(
+      `${summary}\n\n${approve ? 'Optional approval note:' : 'Reason for rejection:'}`,
+    );
+    if (note === null) return;
     try {
-      if (approve) await attendanceApi.approveRaiseRequest(id, note);
-      else await attendanceApi.rejectRaiseRequest(id, note);
+      if (approve) await attendanceApi.approveRaiseRequest(rq.id, note);
+      else await attendanceApi.rejectRaiseRequest(rq.id, note);
       showToast(approve ? 'Attendance request approved.' : 'Attendance request rejected.', 'success');
       load();
       loadRaiseRequests();
@@ -411,10 +415,10 @@ export function AttendancePage() {
                     <td className="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
                       {rq.status === 'PENDING' && (
                         <>
-                          <button type="button" onClick={() => decideRaiseRequest(rq.id, true)} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
+                          <button type="button" onClick={() => decideRaiseRequest(rq, true)} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
                             <Check className="h-3.5 w-3.5" /> Approve
                           </button>
-                          <button type="button" onClick={() => decideRaiseRequest(rq.id, false)} className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
+                          <button type="button" onClick={() => decideRaiseRequest(rq, false)} className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
                             <X className="h-3.5 w-3.5" /> Reject
                           </button>
                         </>

@@ -1,15 +1,38 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, LogIn, LogOut, CalendarCheck, CalendarX, CalendarDays, KeyRound, AlertCircle, Coffee } from 'lucide-react';
-import { dashboardApi } from '../../api/services';
+import { Plus, Clock, LogIn, LogOut, CalendarCheck, CalendarX, CalendarDays, KeyRound, AlertCircle, Coffee } from 'lucide-react';
+import { attendanceApi, dashboardApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { StatCard, PageLoader, StatusBadge, EmptyState, formatMinutes, formatLate, formatTime, formatDate } from '../../components/Ui';
+import { Modal, StatCard, PageLoader, StatusBadge, EmptyState, formatMinutes, formatLate, formatTime, formatDate } from '../../components/Ui';
+
+function getTodayLocalStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
 export function EmployeeDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [raiseOpen, setRaiseOpen] = useState(false);
+  const [raiseForm, setRaiseForm] = useState({ date: getTodayLocalStr(), requestedLoginTime: '09:30', reason: '' });
+  const [submittingRaise, setSubmittingRaise] = useState(false);
   const { showToast } = useToast();
+
+  async function handleRaiseSubmit(e) {
+    e.preventDefault();
+    setSubmittingRaise(true);
+    try {
+      await attendanceApi.raiseRequest(raiseForm);
+      showToast('Attendance request raised and sent to Team Leader & Manager.', 'success');
+      setRaiseOpen(false);
+      setRaiseForm({ date: getTodayLocalStr(), requestedLoginTime: '09:30', reason: '' });
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not raise attendance request.'), 'error');
+    } finally {
+      setSubmittingRaise(false);
+    }
+  }
 
   useEffect(() => {
     dashboardApi.me()
@@ -37,10 +60,16 @@ export function EmployeeDashboardPage() {
           </div>
         </div>
 
-        <Link to="/employee/password" className="btn-secondary">
-          <KeyRound className="h-4 w-4 text-cryo-700" />
-          Change Password
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setRaiseOpen(true)} className="btn-primary">
+            <Plus className="h-4 w-4" />
+            Raise Attendance
+          </button>
+          <Link to="/employee/password" className="btn-secondary">
+            <KeyRound className="h-4 w-4 text-cryo-700" />
+            Change Password
+          </Link>
+        </div>
       </div>
 
       {data.mustChangePassword && (
@@ -134,6 +163,49 @@ export function EmployeeDashboardPage() {
           </div>
         )}
       </div>
+      <Modal open={raiseOpen} onClose={() => setRaiseOpen(false)} title="Raise Attendance Request">
+        <form onSubmit={handleRaiseSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Date</label>
+              <input
+                type="date"
+                required
+                className="date-picker-blue"
+                value={raiseForm.date}
+                onChange={(e) => setRaiseForm({ ...raiseForm, date: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
+              <input
+                type="time"
+                required
+                className="input"
+                value={raiseForm.requestedLoginTime}
+                onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-cryo-900 mb-1">Reason</label>
+            <textarea
+              required
+              rows={3}
+              className="input"
+              placeholder="Explain why your attendance did not appear"
+              value={raiseForm.reason}
+              onChange={(e) => setRaiseForm({ ...raiseForm, reason: e.target.value })}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setRaiseOpen(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={submittingRaise} className="btn-primary">
+              {submittingRaise ? 'Submitting...' : 'Submit Request'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
