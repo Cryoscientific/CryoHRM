@@ -93,10 +93,13 @@ export function LeavesAdminPage() {
           )}
           <select className="input w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">All Statuses</option>
-            <option value="PENDING">Pending (Step 1 · TL)</option>
-            <option value="PENDING_MANAGER">Awaiting Manager (Step 2)</option>
+            <option value="PENDING">Pending (TL)</option>
+            <option value="PENDING_MANAGER">Awaiting Manager</option>
+            <option value="CANCEL_PENDING">Cancel Pending (TL)</option>
+            <option value="CANCEL_PENDING_MANAGER">Cancel Awaiting Mgr</option>
             <option value="APPROVED">Approved</option>
             <option value="REJECTED">Rejected</option>
+            <option value="CANCELLED">Cancelled</option>
           </select>
         </div>
       </div>
@@ -124,9 +127,10 @@ export function LeavesAdminPage() {
                   const emp = empMap[l.internalEmployeeId];
                   const detailUrl = `/admin/employees/${encodeURIComponent(l.internalEmployeeId)}`;
                   const isTlReq = isTeamLeadRequest(l.internalEmployeeId);
-                  const canTlAct = !isManager && l.status === 'PENDING' && !isTlReq;
-                  const canMgrAct = isManager && (l.status === 'PENDING' || l.status === 'PENDING_MANAGER');
-                  const waitingMgrOnly = !isManager && (l.status === 'PENDING_MANAGER' || (l.status === 'PENDING' && isTlReq));
+                  const isCancelReq = l.status === 'CANCEL_PENDING' || l.status === 'CANCEL_PENDING_MANAGER';
+                  const canTlAct = !isManager && (l.status === 'PENDING' || l.status === 'CANCEL_PENDING') && !isTlReq;
+                  const canMgrAct = isManager && (l.status === 'PENDING' || l.status === 'PENDING_MANAGER' || l.status === 'CANCEL_PENDING' || l.status === 'CANCEL_PENDING_MANAGER');
+                  const waitingMgrOnly = !isManager && (l.status === 'PENDING_MANAGER' || l.status === 'CANCEL_PENDING_MANAGER' || ((l.status === 'PENDING' || l.status === 'CANCEL_PENDING') && isTlReq));
                   return (
                     <tr key={l.id} className="hover:bg-sky-50/40">
                       <td className="px-5 py-3 font-mono font-semibold text-cryo-700 whitespace-nowrap">
@@ -193,19 +197,19 @@ export function LeavesAdminPage() {
                         ) : canTlAct ? (
                           <>
                             <button type="button" onClick={() => decide(l.id, true, true)} className="inline-flex items-center gap-1 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 transition">
-                              <Check className="h-3.5 w-3.5" /> Approve (Step 1)
+                              <Check className="h-3.5 w-3.5" /> {isCancelReq ? 'Approve Cancel' : 'Approve (Step 1)'}
                             </button>
                             <button type="button" onClick={() => decide(l.id, false, true)} className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
-                              <X className="h-3.5 w-3.5" /> Reject
+                              <X className="h-3.5 w-3.5" /> {isCancelReq ? 'Reject Cancel' : 'Reject'}
                             </button>
                           </>
                         ) : canMgrAct ? (
                           <>
                             <button type="button" onClick={() => decide(l.id, true, false)} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
-                              <Check className="h-3.5 w-3.5" /> {l.status === 'PENDING_MANAGER' ? 'Final Approve' : 'Approve'}
+                              <Check className="h-3.5 w-3.5" /> {isCancelReq ? 'Final Cancel' : (l.status === 'PENDING_MANAGER' ? 'Final Approve' : 'Approve')}
                             </button>
                             <button type="button" onClick={() => decide(l.id, false, false)} className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
-                              <X className="h-3.5 w-3.5" /> Reject
+                              <X className="h-3.5 w-3.5" /> {isCancelReq ? 'Reject Cancel' : 'Reject'}
                             </button>
                           </>
                         ) : null}

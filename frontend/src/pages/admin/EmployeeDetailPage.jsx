@@ -220,6 +220,25 @@ export function EmployeeDetailPage() {
               </div>
             ))}
           </div>
+          {leaveSummary?.compOff && (
+            <div className="card p-4 border-t-4 border-t-cyan-500 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-cryo-900">Comp-Off Leave</p>
+                <Badge tone="cyan">{leaveSummary.compOff.available ?? 0} / {leaveSummary.compOff.earned ?? 0} left</Badge>
+              </div>
+              {leaveSummary.compOff.dates?.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {leaveSummary.compOff.dates.map((cd) => (
+                    <span key={cd.date} className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-medium text-cyan-900">
+                      <strong>{cd.displayDate}</strong> · {cd.reason}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">No Comp-Off earned yet.</p>
+              )}
+            </div>
+          )}
         </div>
         );
       })()}

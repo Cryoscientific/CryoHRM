@@ -86,16 +86,19 @@ public class SecurityConfig {
                                 "/api/departments/**",
                                 "/api/employees/**",
                                 "/api/attendance/daily",
+                                "/api/attendance-requests",
                                 "/api/leaves",
                                 "/api/leaves/employee-summary/**",
                                 "/api/dashboard/hr/**",
                                 "/api/reports/**"
                         ).hasAnyRole("HR_ADMIN", "MANAGER", "DEPARTMENT_HEAD")
 
-                        // Leave approvals allowed for Manager, HR_ADMIN & Department Head (2-step rules enforced in controller)
+                        // Leave approvals & attendance raise approvals allowed for Manager, HR_ADMIN & Department Head (rules enforced in controller)
                         .requestMatchers(HttpMethod.POST,
                                 "/api/leaves/*/approve",
-                                "/api/leaves/*/reject"
+                                "/api/leaves/*/reject",
+                                "/api/attendance-requests/*/approve",
+                                "/api/attendance-requests/*/reject"
                         ).hasAnyRole("HR_ADMIN", "MANAGER", "DEPARTMENT_HEAD")
 
                         // Granted leave quota updates allowed for Manager, HR_ADMIN & Department Head (controller scopes to department)

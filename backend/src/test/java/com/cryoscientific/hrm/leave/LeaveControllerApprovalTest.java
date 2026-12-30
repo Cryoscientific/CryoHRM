@@ -140,8 +140,9 @@ class LeaveControllerApprovalTest {
             default -> null;
         });
         PushNotificationService pushService = new PushNotificationService(tokenRepo, deptRepo);
+        CompOffService compOffService = new CompOffService(dailyRepo, leaveRepo);
 
-        controller = new LeaveController(leaveRepo, empRepo, deptRepo, userRepo, departmentService, attendanceService, auditService, pushService);
+        controller = new LeaveController(leaveRepo, empRepo, deptRepo, userRepo, departmentService, attendanceService, auditService, pushService, compOffService);
     }
 
     @Test

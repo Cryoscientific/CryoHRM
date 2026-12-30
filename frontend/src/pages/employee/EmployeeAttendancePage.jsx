@@ -1,18 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, Coffee } from 'lucide-react';
+import { Clock, Coffee, Plus } from 'lucide-react';
 import { attendanceApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { PageLoader, EmptyState, StatusBadge, StatCard, formatMinutes, formatLate, formatTime, formatDate } from '../../components/Ui';
+import { Modal, PageLoader, EmptyState, StatusBadge, StatCard, formatMinutes, formatLate, formatTime, formatDate, formatDateTime } from '../../components/Ui';
 
 export function EmployeeAttendancePage() {
   const now = new Date();
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const [data, setData] = useState(null);
+  const [raiseRequests, setRaiseRequests] = useState([]);
+  const [raiseOpen, setRaiseOpen] = useState(false);
+  const [raiseForm, setRaiseForm] = useState({ date: todayStr, requestedLoginTime: '09:30', reason: '' });
+  const [submittingRaise, setSubmittingRaise] = useState(false);
   const [loading, setLoading] = useState(true);
   const [nowMs, setNowMs] = useState(Date.now());
   const { showToast } = useToast();
+
+  function loadRaiseRequests() {
+    attendanceApi.myRaiseRequests().then(setRaiseRequests).catch(() => {});
+  }
+
+  useEffect(() => {
+    loadRaiseRequests();
+  }, []);
+
+  async function handleRaiseSubmit(e) {
+    e.preventDefault();
+    setSubmittingRaise(true);
+    try {
+      await attendanceApi.raiseRequest(raiseForm);
+      showToast('Attendance request raised and sent to Team Leader & Manager.', 'success');
+      setRaiseOpen(false);
+      setRaiseForm({ date: todayStr, requestedLoginTime: '09:30', reason: '' });
+      loadRaiseRequests();
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not raise attendance request.'), 'error');
+    } finally {
+      setSubmittingRaise(false);
+    }
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
@@ -34,7 +62,12 @@ export function EmployeeAttendancePage() {
         <div>
           <h1 className="text-2xl font-bold text-cryo-950">My Attendance</h1>
         </div>
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="input w-auto" />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button type="button" onClick={() => setRaiseOpen(true)} className="btn-primary">
+            <Plus className="h-4 w-4" /> Raise Attendance
+          </button>
+          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="input w-auto" />
+        </div>
       </div>
 
       {loading || !data ? <PageLoader /> : (
@@ -129,8 +162,83 @@ export function EmployeeAttendancePage() {
               </div>
             )}
           </div>
+          {raiseRequests.length > 0 && (
+            <div className="card overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-sky-100">
+                <h2 className="text-sm font-bold text-cryo-950">My Attendance Requests</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="table-head">
+                    <tr>
+                      <th className="px-5 py-3">Date</th>
+                      <th className="px-5 py-3">Requested Login</th>
+                      <th className="px-5 py-3">Raised At</th>
+                      <th className="px-5 py-3">Reason</th>
+                      <th className="px-5 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-sky-100/70">
+                    {raiseRequests.map((rq) => (
+                      <tr key={rq.id} className="hover:bg-sky-50/40">
+                        <td className="px-5 py-3 font-medium text-cryo-950 whitespace-nowrap">{formatDate(rq.date)}</td>
+                        <td className="px-5 py-3 font-semibold text-cryo-800 whitespace-nowrap">{rq.requestedLoginTime}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600 whitespace-nowrap">{formatDateTime(rq.raisedAt)}</td>
+                        <td className="px-5 py-3 text-slate-600">{rq.reason}</td>
+                        <td className="px-5 py-3"><StatusBadge value={rq.status} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
+
+      <Modal open={raiseOpen} onClose={() => setRaiseOpen(false)} title="Raise Attendance Request">
+        <form onSubmit={handleRaiseSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Date</label>
+              <input
+                type="date"
+                required
+                className="date-picker-blue"
+                value={raiseForm.date}
+                onChange={(e) => setRaiseForm({ ...raiseForm, date: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
+              <input
+                type="time"
+                required
+                className="input"
+                value={raiseForm.requestedLoginTime}
+                onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-cryo-900 mb-1">Reason</label>
+            <textarea
+              required
+              rows={3}
+              className="input"
+              placeholder="Explain why the biometric punch did not appear"
+              value={raiseForm.reason}
+              onChange={(e) => setRaiseForm({ ...raiseForm, reason: e.target.value })}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setRaiseOpen(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={submittingRaise} className="btn-primary">
+              {submittingRaise ? 'Submitting...' : 'Submit Request'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

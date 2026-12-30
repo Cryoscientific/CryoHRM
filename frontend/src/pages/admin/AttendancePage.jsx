@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw, Clock, Edit3, Coffee, Download, Printer, CalendarDays, X } from 'lucide-react';
+import { Check, RefreshCw, Clock, Edit3, Coffee, Download, Printer, CalendarDays, X } from 'lucide-react';
 import { attendanceApi, employeeApi, reportApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { Modal, PageLoader, EmptyState, StatusBadge, Badge, formatMinutes, formatLate, formatTime } from '../../components/Ui';
+import { Modal, PageLoader, EmptyState, StatusBadge, Badge, formatMinutes, formatLate, formatTime, formatDate, formatDateTime } from '../../components/Ui';
 import { ReportHeader, COMPANY_NAME, COMPANY_ADDRESS } from '../../components/ReportHeader';
 import { downloadCsvFile, printReportPage } from '../../native/fileActions';
 
@@ -66,7 +66,29 @@ export function AttendancePage() {
   const [monthlyData, setMonthlyData] = useState(null);
   const [loadingMonthly, setLoadingMonthly] = useState(false);
   const [dayPrintOpen, setDayPrintOpen] = useState(false);
+  const [raiseRequests, setRaiseRequests] = useState([]);
   const { showToast } = useToast();
+
+  async function loadRaiseRequests() {
+    try {
+      setRaiseRequests(await attendanceApi.listRaiseRequests());
+    } catch {
+      // Ignore quietly
+    }
+  }
+
+  async function decideRaiseRequest(id, approve) {
+    const note = window.prompt(approve ? 'Optional approval note:' : 'Reason for rejection:') ?? '';
+    try {
+      if (approve) await attendanceApi.approveRaiseRequest(id, note);
+      else await attendanceApi.rejectRaiseRequest(id, note);
+      showToast(approve ? 'Attendance request approved.' : 'Attendance request rejected.', 'success');
+      load();
+      loadRaiseRequests();
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not update request.'), 'error');
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -78,6 +100,7 @@ export function AttendancePage() {
       setRows(att);
       setEmployees(emps);
       setNowMs(Date.now());
+      loadRaiseRequests();
     } catch (err) {
       showToast(getErrorMessage(err), 'error');
     } finally {
@@ -330,10 +353,61 @@ export function AttendancePage() {
         )}
       </div>
 
+      {/* Raised Attendance Requests (TL / Manager / HR Admin) */}
+      {raiseRequests.length > 0 && (
+        <div className="no-print card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-sky-100 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-cryo-950">Attendance Requests</h2>
+            <Badge tone="amber">{raiseRequests.filter((r) => r.status === 'PENDING').length} pending</Badge>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="table-head">
+                <tr>
+                  <th className="px-5 py-3">Employee ID</th>
+                  <th className="px-5 py-3">Name</th>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3">Requested Login</th>
+                  <th className="px-5 py-3">Raised At</th>
+                  <th className="px-5 py-3">Reason</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sky-100/70">
+                {raiseRequests.map((rq) => (
+                  <tr key={rq.id} className="hover:bg-sky-50/40">
+                    <td className="px-5 py-3 font-mono font-semibold text-cryo-700 whitespace-nowrap">{rq.internalEmployeeId}</td>
+                    <td className="px-5 py-3 font-semibold text-cryo-950 whitespace-nowrap">{rq.employeeName || empNameMap[rq.internalEmployeeId] || rq.internalEmployeeId}</td>
+                    <td className="px-5 py-3 whitespace-nowrap">{formatDate(rq.date)}</td>
+                    <td className="px-5 py-3 font-semibold text-cryo-800 whitespace-nowrap">{rq.requestedLoginTime}</td>
+                    <td className="px-5 py-3 text-xs text-slate-600 whitespace-nowrap">{formatDateTime(rq.raisedAt)}</td>
+                    <td className="px-5 py-3 text-slate-600 max-w-xs truncate" title={rq.reason}>{rq.reason}</td>
+                    <td className="px-5 py-3"><StatusBadge value={rq.status} /></td>
+                    <td className="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
+                      {rq.status === 'PENDING' && (
+                        <>
+                          <button type="button" onClick={() => decideRaiseRequest(rq.id, true)} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
+                            <Check className="h-3.5 w-3.5" /> Approve
+                          </button>
+                          <button type="button" onClick={() => decideRaiseRequest(rq.id, false)} className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
+                            <X className="h-3.5 w-3.5" /> Reject
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* School-Register Monthly Attendance Sheet Panel (View + PDF + CSV) */}
       {monthlyOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-cryo-950/45 p-4 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0 print:backdrop-blur-none">
-          <div className="w-full max-w-[96vw] rounded-2xl bg-white border border-sky-200 shadow-2xl p-6 print:border-0 print:shadow-none print:p-0">
+        <div className="print-modal-root fixed inset-0 z-50 flex items-start justify-center bg-cryo-950/45 p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="print-modal-card w-full max-w-[96vw] rounded-2xl bg-white border border-sky-200 shadow-2xl p-6">
             <div className="no-print flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-sky-100">
               <div className="flex items-center gap-3">
                 <CalendarDays className="h-5 w-5 text-sky-600" />
@@ -370,13 +444,13 @@ export function AttendancePage() {
                   metaLine="P = Present · HD = Half Day (after 12:00 PM) · OD = On Duty (Present) · L = Leave · A = Absent · SUN = Sunday · XMAS = Christmas"
                 />
 
-                <div className="overflow-x-auto rounded-xl border border-sky-200/80">
-                  <table className="min-w-full text-[11px] border-collapse">
+                <div className="overflow-x-auto rounded-xl border border-sky-200/80 print:overflow-visible print:rounded-none print:border-0">
+                  <table className="print-monthly-table min-w-full text-[11px] border-collapse">
                     <thead>
                       <tr className="bg-sky-50 border-b border-sky-200 text-cryo-950">
-                        <th className="px-2 py-2 border-r border-sky-100 text-center">#</th>
-                        <th className="px-2 py-2 border-r border-sky-100 text-left whitespace-nowrap">Employee ID</th>
-                        <th className="px-2 py-2 border-r border-sky-200 text-left whitespace-nowrap min-w-[140px]">Employee Name</th>
+                        <th className="col-sno px-2 py-2 border-r border-sky-100 text-center">#</th>
+                        <th className="col-id px-2 py-2 border-r border-sky-100 text-left whitespace-nowrap">Employee ID</th>
+                        <th className="col-name px-2 py-2 border-r border-sky-200 text-left whitespace-nowrap min-w-[140px]">Employee Name</th>
                         {(monthlyData.days || []).map((d) => (
                           <th
                             key={d.day}
@@ -391,19 +465,19 @@ export function AttendancePage() {
                             </div>
                           </th>
                         ))}
-                        <th className="px-2 py-2 border-r border-sky-100 text-center bg-emerald-50 text-emerald-800">P</th>
-                        <th className="px-2 py-2 border-r border-sky-100 text-center bg-amber-50 text-amber-800">HD</th>
-                        <th className="px-2 py-2 border-r border-sky-100 text-center bg-cyan-50 text-cyan-800">OD</th>
-                        <th className="px-2 py-2 border-r border-sky-100 text-center bg-indigo-50 text-indigo-800">L</th>
-                        <th className="px-2 py-2 text-center bg-rose-50 text-rose-800">A</th>
+                        <th className="col-stat px-2 py-2 border-r border-sky-100 text-center bg-emerald-50 text-emerald-800">P</th>
+                        <th className="col-stat px-2 py-2 border-r border-sky-100 text-center bg-amber-50 text-amber-800">HD</th>
+                        <th className="col-stat px-2 py-2 border-r border-sky-100 text-center bg-cyan-50 text-cyan-800">OD</th>
+                        <th className="col-stat px-2 py-2 border-r border-sky-100 text-center bg-indigo-50 text-indigo-800">L</th>
+                        <th className="col-stat px-2 py-2 text-center bg-rose-50 text-rose-800">A</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sky-100">
                       {(monthlyData.employees || []).map((emp) => (
                         <tr key={emp.employeeId} className="hover:bg-sky-50/30">
-                          <td className="px-2 py-1.5 border-r border-sky-100 text-center text-slate-500">{emp.sNo}</td>
-                          <td className="px-2 py-1.5 border-r border-sky-100 font-mono font-semibold text-cryo-800 whitespace-nowrap">{emp.employeeId}</td>
-                          <td className="px-2 py-1.5 border-r border-sky-200 font-semibold text-cryo-950 whitespace-nowrap">{emp.fullName}</td>
+                          <td className="col-sno px-2 py-1.5 border-r border-sky-100 text-center text-slate-500">{emp.sNo}</td>
+                          <td className="col-id px-2 py-1.5 border-r border-sky-100 font-mono font-semibold text-cryo-800 whitespace-nowrap">{emp.employeeId}</td>
+                          <td className="col-name px-2 py-1.5 border-r border-sky-200 font-semibold text-cryo-950 whitespace-nowrap">{emp.fullName}</td>
                           {(emp.cells || []).map((code, idx) => (
                             <td
                               key={idx}

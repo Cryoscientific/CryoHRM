@@ -25,6 +25,7 @@ public class ProfileController {
 
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
+    private final com.cryoscientific.hrm.leave.CompOffService compOffService;
 
     @GetMapping("/profile")
     public Map<String, Object> myProfile(@AuthenticationPrincipal UserPrincipal principal) {
@@ -83,6 +84,7 @@ public class ProfileController {
         res.put("managerName", showManager ? managerName : null);
         res.put("showTeamLeader", showTeamLeader);
         res.put("showManager", showManager);
+        res.put("compOff", compOffService.computeForEmployee(base.employeeId()));
         res.put("createdAt", base.createdAt());
         res.put("updatedAt", base.updatedAt());
         return res;

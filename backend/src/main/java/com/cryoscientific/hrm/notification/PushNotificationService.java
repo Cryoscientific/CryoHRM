@@ -269,6 +269,146 @@ public class PushNotificationService {
     }
 
     /**
+     * Leave cancelled directly while still PENDING (no approval yet).
+     */
+    public void notifyLeaveCancelled(Employee requester, LeaveRequest lr, boolean requesterIsTeamLead) {
+        if (requester == null || lr == null) return;
+        Set<String> tokens = approverTokensFor(requester, !requesterIsTeamLead);
+        String name = requester.getFullName() != null ? requester.getFullName() : requester.getEmployeeId();
+        sendAsync(
+                tokens,
+                lr.getLeaveType() + " Request Cancelled",
+                name + " cancelled their pending " + lr.getLeaveType() + " request (" + lr.getStartDate() + ").",
+                "/admin/leaves",
+                Map.of("type", "LEAVE_CANCELLED", "requestId", String.valueOf(lr.getId()))
+        );
+    }
+
+    /**
+     * Cancellation requested for an already-approved leave (needs TL/Manager approval).
+     */
+    public void notifyLeaveCancelRequested(Employee requester, LeaveRequest lr, boolean requesterIsTeamLead) {
+        if (requester == null || lr == null) return;
+        Set<String> tokens = approverTokensFor(requester, !requesterIsTeamLead);
+        String name = requester.getFullName() != null ? requester.getFullName() : requester.getEmployeeId();
+        sendAsync(
+                tokens,
+                "Cancellation Request — " + lr.getLeaveType(),
+                name + " requested to cancel their approved " + lr.getLeaveType() + " (" + lr.getStartDate() + ").",
+                "/admin/leaves",
+                Map.of("type", "LEAVE_CANCEL_REQUESTED", "requestId", String.valueOf(lr.getId()))
+        );
+    }
+
+    /**
+     * Step 1 cancellation approved by Team Leader -> notify requester & Manager/Admin.
+     */
+    public void notifyLeaveCancelStepApproved(LeaveRequest lr, Employee requester, boolean requesterIsTeamLead) {
+        if (lr == null || lr.getInternalEmployeeId() == null) return;
+        Set<String> empTokens = new LinkedHashSet<>();
+        deviceTokenRepository.findByEmployeeId(lr.getInternalEmployeeId()).forEach(dt -> empTokens.add(dt.getToken()));
+        sendAsync(
+                empTokens,
+                lr.getLeaveType() + " Cancellation — TL Approved",
+                "Team Leader approved your cancellation request (" + lr.getStartDate() + "). Awaiting Manager final approval.",
+                requesterIsTeamLead ? "/admin/my-leaves" : "/employee/leaves",
+                Map.of("type", "LEAVE_CANCEL_STEP1_APPROVED", "status", lr.getStatus().name())
+        );
+
+        Set<String> mgrTokens = approverTokensFor(requester, false);
+        String name = (requester != null && requester.getFullName() != null) ? requester.getFullName() : lr.getInternalEmployeeId();
+        sendAsync(
+                mgrTokens,
+                "Final Cancel Approval — " + lr.getLeaveType(),
+                name + "'s cancellation request awaits your final approval.",
+                "/admin/leaves",
+                Map.of("type", "LEAVE_CANCEL_PENDING_MANAGER", "requestId", String.valueOf(lr.getId()))
+        );
+    }
+
+    /**
+     * Final cancellation decision (approved -> CANCELLED, rejected -> restored).
+     */
+    public void notifyLeaveCancelDecision(LeaveRequest lr, boolean approved, boolean requesterIsTeamLead) {
+        if (lr == null || lr.getInternalEmployeeId() == null) return;
+        Set<String> tokens = new LinkedHashSet<>();
+        deviceTokenRepository.findByEmployeeId(lr.getInternalEmployeeId()).forEach(dt -> tokens.add(dt.getToken()));
+        String title = lr.getLeaveType() + " Cancellation " + (approved ? "Approved" : "Rejected");
+        String body = approved
+                ? "Your " + lr.getLeaveType() + " cancellation (" + lr.getStartDate() + ") was approved. Attendance has been refreshed."
+                : "Your " + lr.getLeaveType() + " cancellation (" + lr.getStartDate() + ") was rejected. The original leave remains active.";
+        sendAsync(
+                tokens,
+                title,
+                body,
+                requesterIsTeamLead ? "/admin/my-leaves" : "/employee/leaves",
+                Map.of("type", "LEAVE_CANCEL_DECISION", "status", lr.getStatus().name())
+        );
+    }
+
+    /**
+     * Employee raised a manual attendance request -> notify TL + Manager + HR Admin.
+     */
+    public void notifyAttendanceRaiseRequest(Employee requester, com.cryoscientific.hrm.attendance.AttendanceRaiseRequest req) {
+        if (requester == null || req == null) return;
+        Set<String> tokens = approverTokensFor(requester, true);
+        String name = requester.getFullName() != null ? requester.getFullName() : requester.getEmployeeId();
+        sendAsync(
+                tokens,
+                "Attendance Raise Request",
+                name + " requested attendance for " + req.getDate() + " (Login: " + req.getRequestedLoginTime() + ").",
+                "/admin/attendance",
+                Map.of("type", "ATTENDANCE_RAISED", "requestId", String.valueOf(req.getId()))
+        );
+    }
+
+    /**
+     * Manager/TL approved or rejected a manual attendance request -> notify requester.
+     */
+    public void notifyAttendanceRaiseDecision(com.cryoscientific.hrm.attendance.AttendanceRaiseRequest req) {
+        if (req == null || req.getInternalEmployeeId() == null) return;
+        Set<String> tokens = new LinkedHashSet<>();
+        deviceTokenRepository.findByEmployeeId(req.getInternalEmployeeId()).forEach(dt -> tokens.add(dt.getToken()));
+        String decision = req.getStatus() == com.cryoscientific.hrm.attendance.AttendanceRaiseRequest.Status.APPROVED ? "Approved" : "Rejected";
+        sendAsync(
+                tokens,
+                "Attendance Request " + decision,
+                "Your attendance request for " + req.getDate() + " was " + decision.toLowerCase(Locale.ROOT) + ".",
+                "/employee/attendance",
+                Map.of("type", "ATTENDANCE_RAISE_DECISION", "status", req.getStatus().name())
+        );
+    }
+
+    private Set<String> approverTokensFor(Employee requester, boolean includeTeamLead) {
+        Set<String> tokens = new LinkedHashSet<>();
+        deviceTokenRepository.findByRole(Role.HR_ADMIN).forEach(dt -> tokens.add(dt.getToken()));
+        deviceTokenRepository.findByRole(Role.MANAGER).forEach(dt -> tokens.add(dt.getToken()));
+        if (requester != null) {
+            if (requester.getReportingManagerId() != null && !requester.getReportingManagerId().isBlank()) {
+                deviceTokenRepository.findByEmployeeId(requester.getReportingManagerId())
+                        .forEach(dt -> tokens.add(dt.getToken()));
+            }
+            if (requester.getDepartmentId() != null && !requester.getDepartmentId().isBlank()) {
+                departmentRepository.findById(requester.getDepartmentId()).ifPresent(dept -> {
+                    if (dept.getManagerEmployeeId() != null && !dept.getManagerEmployeeId().isBlank()) {
+                        deviceTokenRepository.findByEmployeeId(dept.getManagerEmployeeId())
+                                .forEach(dt -> tokens.add(dt.getToken()));
+                    }
+                    if (includeTeamLead && dept.getHeadEmployeeId() != null && !dept.getHeadEmployeeId().isBlank()) {
+                        deviceTokenRepository.findByEmployeeId(dept.getHeadEmployeeId())
+                                .forEach(dt -> tokens.add(dt.getToken()));
+                    }
+                });
+            }
+            if (includeTeamLead && requester.getDepartmentId() != null && !requester.getDepartmentId().isBlank()) {
+                deviceTokenRepository.findByRoleAndDepartmentId(Role.DEPARTMENT_HEAD, requester.getDepartmentId())
+                        .forEach(dt -> tokens.add(dt.getToken()));
+            }
+        }
+        return tokens;
+    }
+
+    /**
      * Sends a synchronous test push to verify Firebase end-to-end (used by HR_ADMIN).
      */
     public int sendTestToUser(String userId, String title, String body) {

@@ -123,11 +123,15 @@ html.android-app .android-toast-stack {
 
 @media print {
   @page {
-    size: landscape;
-    margin: 10mm;
+    size: A4 landscape;
+    margin: 6mm;
   }
+  html,
   body {
     background: #ffffff !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
   aside,
   header,
@@ -140,11 +144,66 @@ html.android-app .android-toast-stack {
   main {
     max-width: 100% !important;
     padding: 0 !important;
+    margin: 0 !important;
   }
-  .print-area {
+  /* Ensure modals holding printable reports expand cleanly across the full page */
+  .print-modal-root {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  .print-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .print-area,
+  .print-area .overflow-x-auto {
+    width: 100% !important;
+    max-width: 100% !important;
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
     padding: 0 !important;
+    overflow: visible !important;
+  }
+  .print-monthly-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 7.5px !important;
+    line-height: 1.15 !important;
+    border-collapse: collapse !important;
+  }
+  .print-monthly-table th,
+  .print-monthly-table td {
+    padding: 2px 1px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .print-monthly-table .col-name {
+    width: 96px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+  .print-monthly-table .col-id {
+    width: 58px !important;
+    white-space: normal !important;
+    word-break: break-all !important;
+  }
+  .print-monthly-table .col-sno {
+    width: 18px !important;
+  }
+  .print-monthly-table .col-stat {
+    width: 18px !important;
   }
 }

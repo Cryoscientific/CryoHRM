@@ -21,7 +21,7 @@ import java.time.LocalDate;
 public class LeaveRequest {
 
     public enum LeaveType {
-        CASUAL, SICK, WFH, OD, PERMISSION, OTHERS, EARNED, UNPAID
+        CASUAL, SICK, WFH, OD, PERMISSION, COMPOFF, OTHERS, EARNED, UNPAID
     }
 
     public enum DurationType {
@@ -29,9 +29,11 @@ public class LeaveRequest {
     }
 
     public enum Status {
-        PENDING,          // Step 1: awaiting Team Leader approval
-        PENDING_MANAGER,  // Step 2: Team Leader approved (or Team Lead applied) -> awaiting Manager / HR Admin final approval
-        APPROVED,         // Final approved
+        PENDING,                // Step 1: awaiting Team Leader approval
+        PENDING_MANAGER,        // Step 2: Team Leader approved (or Team Lead applied) -> awaiting Manager / HR Admin final approval
+        APPROVED,               // Final approved
+        CANCEL_PENDING,         // Cancel requested for an approved leave -> Step 1: awaiting Team Leader approval
+        CANCEL_PENDING_MANAGER, // Cancel Step 1 approved (or TL requested cancel) -> awaiting Manager / HR Admin final approval
         REJECTED,
         CANCELLED
     }
@@ -68,6 +70,11 @@ public class LeaveRequest {
     private String reviewedByEmail;
     private Instant reviewedAt;
     private String reviewNote;
+
+    // Cancellation metadata (tracks prior status so rejecting cancellation restores it)
+    private Status previousStatusBeforeCancel;
+    private String cancelReason;
+    private Instant cancelRequestedAt;
 
     private Instant createdAt;
     private Instant updatedAt;

@@ -39,6 +39,7 @@ public class LeaveController {
     private final AttendanceService attendanceService;
     private final AuditService auditService;
     private final PushNotificationService pushNotificationService;
+    private final CompOffService compOffService;
 
     public record ApplyLeaveRequest(
             @NotNull LeaveRequest.LeaveType leaveType,
@@ -114,6 +115,16 @@ public class LeaveController {
             throw ApiException.badRequest("Work From Home (WFH) is not eligible for Trainee / Intern accounts.");
         }
 
+        // Validate Comp-Off balance against earned Sunday/holiday work days
+        if (req.leaveType() == LeaveRequest.LeaveType.COMPOFF) {
+            Map<String, Object> compOff = compOffService.computeForEmployee(empId);
+            double available = ((Number) compOff.get("available")).doubleValue();
+            if (days > available) {
+                throw ApiException.badRequest(
+                        "Insufficient Comp-Off balance. Available: " + available + " day(s), requested: " + days + " day(s).");
+            }
+        }
+
         // Validate against monthly quota (CASUAL 2/month), Mar–Feb yearly quota (SICK 10/year), or Mon–Sun weekly quota (WFH 2/week)
         if (req.leaveType() == LeaveRequest.LeaveType.CASUAL
                 || req.leaveType() == LeaveRequest.LeaveType.SICK
@@ -178,7 +189,60 @@ public class LeaveController {
                 .orElseThrow(() -> ApiException.notFound("Employee profile not found: " + empId));
         LocalDate ref = date != null ? date : LocalDate.now();
         List<LeaveRequest> reqs = leaveRequestRepository.findByInternalEmployeeIdOrderByCreatedAtDesc(empId);
-        return LeavePolicy.computeSummary(emp, reqs, ref);
+        Map<String, Object> summary = LeavePolicy.computeSummary(emp, reqs, ref);
+        summary.put("compOff", compOffService.computeForEmployee(empId));
+        return summary;
+    }
+
+    @PostMapping("/api/me/leaves/{id}/cancel")
+    public LeaveRequest cancel(@PathVariable String id,
+                               @RequestBody(required = false) ReviewRequest req,
+                               @AuthenticationPrincipal UserPrincipal principal) {
+        String empId = requireEmployeeId(principal);
+        LeaveRequest lr = leaveRequestRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Leave request not found: " + id));
+        if (!empId.equalsIgnoreCase(lr.getInternalEmployeeId())) {
+            throw ApiException.forbidden("You can only cancel your own leave request.");
+        }
+        if (lr.getStatus() == LeaveRequest.Status.CANCELLED
+                || lr.getStatus() == LeaveRequest.Status.REJECTED
+                || lr.getStatus() == LeaveRequest.Status.CANCEL_PENDING
+                || lr.getStatus() == LeaveRequest.Status.CANCEL_PENDING_MANAGER) {
+            throw ApiException.badRequest("This leave request cannot be cancelled in its current status.");
+        }
+
+        String note = (req != null && req.reviewNote() != null && !req.reviewNote().isBlank())
+                ? req.reviewNote().trim() : null;
+        Instant now = Instant.now();
+        Employee emp = employeeRepository.findByEmployeeId(empId).orElse(null);
+        boolean requesterIsTeamLead = isTeamLeadEmployee(empId);
+
+        if (lr.getStatus() == LeaveRequest.Status.PENDING) {
+            // Nobody approved yet -> cancel immediately
+            lr.setStatus(LeaveRequest.Status.CANCELLED);
+            lr.setCancelReason(note);
+            lr.setCancelRequestedAt(now);
+            lr.setUpdatedAt(now);
+            LeaveRequest saved = leaveRequestRepository.save(lr);
+            auditService.record(principal, "LEAVE_CANCELLED", "leave_requests", saved.getId(),
+                    Map.of("leaveType", saved.getLeaveType().name(), "days", saved.getTotalDays()));
+            pushNotificationService.notifyLeaveCancelled(emp, saved, requesterIsTeamLead);
+            return saved;
+        }
+
+        // Already approved by TL (PENDING_MANAGER) or Manager (APPROVED) -> requires re-approval to cancel
+        lr.setPreviousStatusBeforeCancel(lr.getStatus());
+        lr.setStatus(requesterIsTeamLead
+                ? LeaveRequest.Status.CANCEL_PENDING_MANAGER
+                : LeaveRequest.Status.CANCEL_PENDING);
+        lr.setCancelReason(note);
+        lr.setCancelRequestedAt(now);
+        lr.setUpdatedAt(now);
+        LeaveRequest saved = leaveRequestRepository.save(lr);
+        auditService.record(principal, "LEAVE_CANCEL_REQUESTED", "leave_requests", saved.getId(),
+                Map.of("leaveType", saved.getLeaveType().name(), "days", saved.getTotalDays()));
+        pushNotificationService.notifyLeaveCancelRequested(emp, saved, requesterIsTeamLead);
+        return saved;
     }
 
     @GetMapping("/api/me/leave-balances")
@@ -237,6 +301,7 @@ public class LeaveController {
         Map<String, Object> summary = LeavePolicy.computeSummary(emp, reqs, ref);
         summary.put("employeeId", emp.getEmployeeId());
         summary.put("fullName", emp.getFullName());
+        summary.put("compOff", compOffService.computeForEmployee(empId));
         return summary;
     }
 
@@ -309,6 +374,9 @@ public class LeaveController {
                 : null;
         Instant now = Instant.now();
 
+        boolean isCancelFlow = lr.getStatus() == LeaveRequest.Status.CANCEL_PENDING
+                || lr.getStatus() == LeaveRequest.Status.CANCEL_PENDING_MANAGER;
+
         if (!isManagerOrAdmin) {
             boolean isSelf = actor != null
                     && actor.employeeId() != null
@@ -326,6 +394,36 @@ public class LeaveController {
                     throw ApiException.forbidden("You can only review leave requests in your department.");
                 }
             }
+
+            if (isCancelFlow) {
+                if (lr.getStatus() != LeaveRequest.Status.CANCEL_PENDING) {
+                    throw ApiException.badRequest("Team Leader can only review cancellations awaiting Step 1 approval.");
+                }
+                if (decision == LeaveRequest.Status.APPROVED) {
+                    lr.setStatus(LeaveRequest.Status.CANCEL_PENDING_MANAGER);
+                    lr.setTeamLeadApprovedByEmail(actor.email());
+                    lr.setTeamLeadApprovedAt(now);
+                    lr.setTeamLeadNote(note);
+                    lr.setUpdatedAt(now);
+                    LeaveRequest saved = leaveRequestRepository.save(lr);
+                    auditService.record(actor, "LEAVE_CANCEL_TL_APPROVED", "leave_requests", saved.getId(),
+                            Map.of("employeeId", lr.getInternalEmployeeId()));
+                    Employee requester = employeeRepository.findByEmployeeId(saved.getInternalEmployeeId()).orElse(null);
+                    pushNotificationService.notifyLeaveCancelStepApproved(saved, requester, requesterIsTeamLead);
+                    return saved;
+                }
+                // Cancel rejected by TL -> restore previous leave status
+                lr.setStatus(lr.getPreviousStatusBeforeCancel() != null ? lr.getPreviousStatusBeforeCancel() : LeaveRequest.Status.APPROVED);
+                lr.setPreviousStatusBeforeCancel(null);
+                lr.setReviewNote(note);
+                lr.setUpdatedAt(now);
+                LeaveRequest saved = leaveRequestRepository.save(lr);
+                auditService.record(actor, "LEAVE_CANCEL_REJECTED", "leave_requests", saved.getId(),
+                        Map.of("employeeId", lr.getInternalEmployeeId()));
+                pushNotificationService.notifyLeaveCancelDecision(saved, false, requesterIsTeamLead);
+                return saved;
+            }
+
             if (lr.getStatus() != LeaveRequest.Status.PENDING) {
                 throw ApiException.badRequest("Team Leader can only review requests awaiting Step 1 approval.");
             }
@@ -367,6 +465,38 @@ public class LeaveController {
                     }
                 }
             }
+
+            if (isCancelFlow) {
+                if (decision == LeaveRequest.Status.APPROVED) {
+                    lr.setStatus(LeaveRequest.Status.CANCELLED);
+                    lr.setManagerApprovedByEmail(actor.email());
+                    lr.setManagerApprovedAt(now);
+                    lr.setManagerNote(note);
+                    lr.setPreviousStatusBeforeCancel(null);
+                    lr.setUpdatedAt(now);
+                    LeaveRequest saved = leaveRequestRepository.save(lr);
+                    if (saved.getStartDate() != null && saved.getEndDate() != null) {
+                        for (LocalDate d = saved.getStartDate(); !d.isAfter(saved.getEndDate()); d = d.plusDays(1)) {
+                            attendanceService.processDateForEmployee(saved.getInternalEmployeeId(), d);
+                        }
+                    }
+                    auditService.record(actor, "LEAVE_CANCEL_APPROVED", "leave_requests", saved.getId(),
+                            Map.of("employeeId", lr.getInternalEmployeeId()));
+                    pushNotificationService.notifyLeaveCancelDecision(saved, true, requesterIsTeamLead);
+                    return saved;
+                } else {
+                    lr.setStatus(lr.getPreviousStatusBeforeCancel() != null ? lr.getPreviousStatusBeforeCancel() : LeaveRequest.Status.APPROVED);
+                    lr.setPreviousStatusBeforeCancel(null);
+                    lr.setReviewNote(note);
+                    lr.setUpdatedAt(now);
+                    LeaveRequest saved = leaveRequestRepository.save(lr);
+                    auditService.record(actor, "LEAVE_CANCEL_REJECTED", "leave_requests", saved.getId(),
+                            Map.of("employeeId", lr.getInternalEmployeeId()));
+                    pushNotificationService.notifyLeaveCancelDecision(saved, false, requesterIsTeamLead);
+                    return saved;
+                }
+            }
+
             if (lr.getStatus() != LeaveRequest.Status.PENDING && lr.getStatus() != LeaveRequest.Status.PENDING_MANAGER) {
                 throw ApiException.badRequest("Only PENDING or AWAITING MANAGER leave requests can be reviewed.");
             }

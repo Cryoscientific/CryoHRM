@@ -62,6 +62,9 @@ export function StatusBadge({ value }) {
     LOGIN: 'green',
     PENDING: 'amber',
     PENDING_MANAGER: 'cyan',
+    CANCEL_PENDING: 'amber',
+    CANCEL_PENDING_MANAGER: 'cyan',
+    CANCELLED: 'slate',
     HALF_DAY: 'amber',
     MISSING_PUNCH: 'amber',
     ON_NOTICE: 'amber',
@@ -85,6 +88,9 @@ export function StatusBadge({ value }) {
     DEPARTMENT_HEAD: 'TEAM LEAD',
     PENDING: 'PENDING TL',
     PENDING_MANAGER: 'AWAITING MANAGER',
+    CANCEL_PENDING: 'CANCEL (PENDING TL)',
+    CANCEL_PENDING_MANAGER: 'CANCEL (AWAITING MGR)',
+    CANCELLED: 'CANCELLED',
   };
   const label = labelMap[value] || value || '-';
   return <Badge tone={map[value] || 'slate'}>{label}</Badge>;

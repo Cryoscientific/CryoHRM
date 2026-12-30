@@ -59,6 +59,11 @@ export const attendanceApi = {
   override: (id, payload) => api.post(`/attendance/daily/${id}/override`, payload).then((r) => r.data),
   myDaily: (date) => api.get('/me/attendance/daily', { params: date ? { date } : {} }).then((r) => r.data),
   myMonthly: (year, month) => api.get('/me/attendance/monthly', { params: { year, month } }).then((r) => r.data),
+  raiseRequest: (payload) => api.post('/me/attendance-requests', payload).then((r) => r.data),
+  myRaiseRequests: () => api.get('/me/attendance-requests').then((r) => r.data),
+  listRaiseRequests: (status) => api.get('/attendance-requests', { params: status ? { status } : {} }).then((r) => r.data),
+  approveRaiseRequest: (id, reviewNote) => api.post(`/attendance-requests/${id}/approve`, { reviewNote }).then((r) => r.data),
+  rejectRaiseRequest: (id, reviewNote) => api.post(`/attendance-requests/${id}/reject`, { reviewNote }).then((r) => r.data),
 };
 
 export const shiftApi = {
@@ -84,6 +89,7 @@ export const leaveApi = {
     }).then((r) => r.data),
   approve: (id, reviewNote) => api.post(`/leaves/${id}/approve`, { reviewNote }).then((r) => r.data),
   reject: (id, reviewNote) => api.post(`/leaves/${id}/reject`, { reviewNote }).then((r) => r.data),
+  cancel: (id, reviewNote) => api.post(`/me/leaves/${id}/cancel`, { reviewNote }).then((r) => r.data),
   updateEmployeeQuota: (employeeId, payload) =>
     api.put(`/leaves/employee-quota/${encodeURIComponent(employeeId)}`, payload).then((r) => r.data),
   allocateBalance: (payload) => api.post('/leaves/balances', payload).then((r) => r.data),

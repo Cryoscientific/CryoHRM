@@ -47,6 +47,31 @@ export function EmployeeProfilePage() {
         {profile.showManager && <Field label="Manager" value={profile.managerName} />}
       </div>
 
+      {/* Comp-Off (Combo Off) Earned Leave Card */}
+      {profile.compOff && (
+        <div className="card p-5 border-t-4 border-t-cyan-500 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-cryo-950">Comp-Off Leave</h2>
+              <p className="text-xs text-slate-500">
+                Available: <strong className="text-cryo-950">{profile.compOff.available ?? 0}</strong> / Earned: <strong>{profile.compOff.earned ?? 0}</strong> · Used: {profile.compOff.used ?? 0}
+              </p>
+            </div>
+          </div>
+          {profile.compOff.dates?.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {profile.compOff.dates.map((cd) => (
+                <span key={cd.date} className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-medium text-cyan-900">
+                  <strong>{cd.displayDate}</strong> · {cd.reason}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">No Comp-Off earned yet.</p>
+          )}
+        </div>
+      )}
+
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <div className="card p-6 space-y-3">
           <h2 className="text-sm font-semibold text-cryo-950">Emergency Contact</h2>

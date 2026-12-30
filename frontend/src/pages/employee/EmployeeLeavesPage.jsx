@@ -51,7 +51,7 @@ export function EmployeeLeavesPage() {
   async function handleApply(e) {
     e.preventDefault();
     const isPerm = form.leaveType === 'PERMISSION';
-    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS';
+    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS' || form.leaveType === 'COMPOFF';
     const effectiveDuration = (isPerm || isFullDayOnly) ? 'FULL_DAY' : form.durationType;
     const isHalf = !isPerm && effectiveDuration === 'HALF_DAY';
     const singleDay = isPerm || isHalf;
@@ -79,6 +79,24 @@ export function EmployeeLeavesPage() {
     }
   }
 
+  async function handleCancelLeave(l) {
+    const isDirect = l.status === 'PENDING';
+    const note = window.prompt(
+      isDirect ? 'Optional reason for cancelling:' : 'Reason to request cancellation (sent to TL / Manager):',
+    );
+    if (note === null) return;
+    try {
+      await leaveApi.cancel(l.id, note);
+      showToast(
+        isDirect ? 'Leave request cancelled.' : 'Cancellation request sent for approval.',
+        'success',
+      );
+      load();
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not cancel leave request.'), 'error');
+    }
+  }
+
   const balances = summary?.balances || [];
   const isIntern = summary?.employeeCategory === 'TRAINEE_INTERN';
   const visibleBalances = balances.filter((b) =>
@@ -89,7 +107,7 @@ export function EmployeeLeavesPage() {
   const activeBalances = modalSummary?.balances || balances;
   const selectedBal = activeBalances.find((b) => b.leaveType === form.leaveType);
   const isPermission = form.leaveType === 'PERMISSION';
-  const isFullDayOnlyType = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS';
+  const isFullDayOnlyType = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS' || form.leaveType === 'COMPOFF';
   const isHalfDay = !isPermission && !isFullDayOnlyType && form.durationType === 'HALF_DAY';
   const isSingleDay = isPermission || isHalfDay;
 
@@ -136,6 +154,24 @@ export function EmployeeLeavesPage() {
             ))}
           </div>
 
+          {summary?.compOff && (summary.compOff.earned > 0 || summary.compOff.dates?.length > 0) && (
+            <div className="card p-4 border-t-4 border-t-cyan-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-cryo-900">Comp-Off Leave</p>
+                <p className="text-sm font-bold text-cryo-950 mt-0.5">
+                  {summary.compOff.available ?? 0} <span className="text-xs font-normal text-slate-500">/ {summary.compOff.earned ?? 0} earned</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(summary.compOff.dates || []).map((cd) => (
+                  <span key={cd.date} className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-medium text-cyan-900">
+                    <strong>{cd.displayDate}</strong> · {cd.reason}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="card overflow-hidden">
             {leaves.length === 0 ? <EmptyState icon={CalendarDays} title="No leave applications yet" /> : (
               <div className="overflow-x-auto">
@@ -149,6 +185,7 @@ export function EmployeeLeavesPage() {
                       <th className="px-5 py-3">Reason</th>
                       <th className="px-5 py-3">Status</th>
                       <th className="px-5 py-3">Note</th>
+                      <th className="px-5 py-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-sky-100/70">
@@ -180,6 +217,17 @@ export function EmployeeLeavesPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 text-xs text-slate-500">{l.reviewNote || '—'}</td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                          {(l.status === 'PENDING' || l.status === 'PENDING_MANAGER' || l.status === 'APPROVED') && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelLeave(l)}
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -201,6 +249,7 @@ export function EmployeeLeavesPage() {
                 <option value="WFH">Work From Home</option>
               )}
               <option value="OD">On Duty</option>
+              <option value="COMPOFF">Comp-Off</option>
               <option value="PERMISSION">Permission</option>
               <option value="OTHERS">Others</option>
             </select>
