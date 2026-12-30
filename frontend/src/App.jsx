@@ -15,6 +15,7 @@ import { DepartmentDetailPage } from './pages/admin/DepartmentDetailPage';
 import { EmployeesPage } from './pages/admin/EmployeesPage';
 import { EmployeeDetailPage } from './pages/admin/EmployeeDetailPage';
 import { AttendancePage } from './pages/admin/AttendancePage';
+import { AttendanceRequestsPage } from './pages/admin/AttendanceRequestsPage';
 import { LeavesAdminPage } from './pages/admin/LeavesAdminPage';
 import { MachineLogsPage } from './pages/admin/MachineLogsPage';
 import { BiometricPage } from './pages/admin/BiometricPage';
@@ -186,6 +187,7 @@ export default function App() {
                 <Route path="departments" element={<DepartmentsPage />} />
                 <Route path="departments/:id" element={<DepartmentDetailPage />} />
                 <Route path="attendance" element={<AttendancePage />} />
+                <Route path="attendance-requests" element={<AttendanceRequestsPage />} />
                 <Route path="leaves" element={<LeavesAdminPage />} />
                 <Route path="holidays" element={<HolidaysPage />} />
                 {/* Team Leader & Manager self-service leave application */}

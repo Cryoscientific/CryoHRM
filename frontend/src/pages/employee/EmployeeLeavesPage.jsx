@@ -52,19 +52,21 @@ export function EmployeeLeavesPage() {
   async function handleApply(e) {
     e.preventDefault();
     const isPerm = form.leaveType === 'PERMISSION';
-    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS' || form.leaveType === 'COMPOFF';
+    const isCompOff = form.leaveType === 'COMPOFF';
+    const isFullDayOnly = form.leaveType === 'CASUAL' || form.leaveType === 'SICK' || form.leaveType === 'OD' || form.leaveType === 'OTHERS' || isCompOff;
     const effectiveDuration = (isPerm || isFullDayOnly) ? 'FULL_DAY' : form.durationType;
     const isHalf = !isPerm && effectiveDuration === 'HALF_DAY';
-    const singleDay = isPerm || isHalf;
+    const singleDay = isPerm || isHalf || isCompOff;
+    const effectiveDate = isCompOff ? form.compOffWorkedDate : form.startDate;
     try {
       await leaveApi.apply({
         leaveType: form.leaveType,
         durationType: effectiveDuration,
-        startDate: form.startDate,
-        endDate: singleDay ? form.startDate : form.endDate,
-        halfDayStartTime: singleDay ? form.halfDayStartTime : null,
-        halfDayEndTime: singleDay ? form.halfDayEndTime : null,
-        compOffWorkedDate: form.leaveType === 'COMPOFF' ? (form.compOffWorkedDate || null) : null,
+        startDate: effectiveDate,
+        endDate: singleDay ? effectiveDate : form.endDate,
+        halfDayStartTime: (isPerm || isHalf) ? form.halfDayStartTime : null,
+        halfDayEndTime: (isPerm || isHalf) ? form.halfDayEndTime : null,
+        compOffWorkedDate: isCompOff ? (form.compOffWorkedDate || null) : null,
         reason: form.reason,
       });
       showToast(
@@ -407,6 +409,7 @@ export function EmployeeLeavesPage() {
             </div>
           )}
 
+          {form.leaveType !== 'COMPOFF' && (
           <div className={`rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50/90 to-white p-4 grid gap-3 ${isSingleDay ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-cryo-800 mb-1.5">{isSingleDay ? 'Date' : 'Start Date'}</label>
@@ -431,6 +434,7 @@ export function EmployeeLeavesPage() {
               </div>
             )}
           </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Reason</label>
             <textarea required rows={3} className="input" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
