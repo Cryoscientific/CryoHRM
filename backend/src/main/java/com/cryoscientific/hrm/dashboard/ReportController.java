@@ -345,12 +345,11 @@ public class ReportController {
             boolean isSunday = d.getDayOfWeek() == DayOfWeek.SUNDAY;
             com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday holiday =
                     com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
-            if (holiday != null || isSunday) {
+            AttendanceDaily rec = dailyByDate.get(d);
+            if ((holiday != null || isSunday) && (rec == null || rec.getFirstCheckIn() == null)) {
                 holidayDays++;
                 continue;
             }
-
-            AttendanceDaily rec = dailyByDate.get(d);
             LeaveRequest matchingLeave = empLeaves.stream()
                     .filter(lr -> !d.isBefore(lr.getStartDate()) && !d.isAfter(lr.getEndDate()))
                     .findFirst().orElse(null);
@@ -566,11 +565,14 @@ public class ReportController {
                 com.cryoscientific.hrm.attendance.CompanyHolidays.Holiday holiday =
                         com.cryoscientific.hrm.attendance.CompanyHolidays.find(d);
 
-                if (holiday != null) {
+                AttendanceDaily rec = empDaily.get(d);
+                boolean workedOnOffDay = rec != null && rec.getFirstCheckIn() != null;
+
+                if (holiday != null && !workedOnOffDay) {
                     cells.add(holiday.shortCode());
                     continue;
                 }
-                if (isSunday) {
+                if (isSunday && !workedOnOffDay) {
                     cells.add("SUN");
                     continue;
                 }
@@ -590,7 +592,6 @@ public class ReportController {
                         break;
                     }
                 }
-                AttendanceDaily rec = empDaily.get(d);
 
                 if (matchingLeave != null && matchingLeave.getLeaveType() == LeaveRequest.LeaveType.OD) {
                     cells.add("OD");

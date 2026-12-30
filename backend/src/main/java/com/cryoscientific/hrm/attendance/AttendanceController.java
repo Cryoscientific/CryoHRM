@@ -159,9 +159,9 @@ public class AttendanceController {
         Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
         for (AttendanceDaily r : rawRows) {
             if (r.getDate() == null) continue;
-            // Exclude Sundays and company holidays from My Attendance list & summary counts
-            if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY
-                    || CompanyHolidays.isHoliday(r.getDate())) {
+            // Exclude unpunched Sundays and company holidays; show them if employee actually logged in (Comp-Off earned)
+            if (r.getFirstCheckIn() == null && (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY
+                    || CompanyHolidays.isHoliday(r.getDate()))) {
                 continue;
             }
             AttendanceDaily existing = byDate.get(r.getDate());

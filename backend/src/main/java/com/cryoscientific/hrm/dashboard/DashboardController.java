@@ -406,9 +406,9 @@ public class DashboardController {
         Map<LocalDate, AttendanceDaily> byDate = new LinkedHashMap<>();
         for (AttendanceDaily r : rawMonthRows) {
             if (r.getDate() == null) continue;
-            // Exclude Sundays and company holidays from attendance summary & history
-            if (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY
-                    || com.cryoscientific.hrm.attendance.CompanyHolidays.isHoliday(r.getDate())) {
+            // Exclude unpunched Sundays and company holidays; show them if employee actually logged in (Comp-Off earned)
+            if (r.getFirstCheckIn() == null && (r.getDate().getDayOfWeek() == java.time.DayOfWeek.SUNDAY
+                    || com.cryoscientific.hrm.attendance.CompanyHolidays.isHoliday(r.getDate()))) {
                 continue;
             }
             AttendanceDaily existing = byDate.get(r.getDate());

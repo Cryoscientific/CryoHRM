@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, RefreshCw, Clock, Edit3, Coffee, Download, Printer, CalendarDays, X } from 'lucide-react';
+import { Check, Plus, RefreshCw, Clock, Edit3, Coffee, Download, Printer, CalendarDays, X } from 'lucide-react';
 import { attendanceApi, employeeApi, reportApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -50,7 +50,7 @@ function downloadCsv(filename, rows) {
 }
 
 export function AttendancePage() {
-  const { isHrAdmin, isManager } = useAuth();
+  const { user, isHrAdmin, isManager } = useAuth();
   const todayStr = getTodayLocalStr();
   // Default daily attendance sheet to today's local date
   const [date, setDate] = useState(todayStr);
@@ -67,7 +67,26 @@ export function AttendancePage() {
   const [loadingMonthly, setLoadingMonthly] = useState(false);
   const [dayPrintOpen, setDayPrintOpen] = useState(false);
   const [raiseRequests, setRaiseRequests] = useState([]);
+  const [raiseOpen, setRaiseOpen] = useState(false);
+  const [raiseForm, setRaiseForm] = useState({ date: todayStr, requestedLoginTime: '09:30', reason: '' });
+  const [submittingRaise, setSubmittingRaise] = useState(false);
   const { showToast } = useToast();
+
+  async function handleRaiseSubmit(e) {
+    e.preventDefault();
+    setSubmittingRaise(true);
+    try {
+      await attendanceApi.raiseRequest(raiseForm);
+      showToast('Attendance request raised.', 'success');
+      setRaiseOpen(false);
+      setRaiseForm({ date: todayStr, requestedLoginTime: '09:30', reason: '' });
+      loadRaiseRequests();
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not raise attendance request.'), 'error');
+    } finally {
+      setSubmittingRaise(false);
+    }
+  }
 
   async function loadRaiseRequests() {
     try {
@@ -229,6 +248,11 @@ export function AttendancePage() {
           <h1 className="text-2xl font-bold text-cryo-950">Daily Attendance</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {user?.employeeId && (
+            <button type="button" onClick={() => setRaiseOpen(true)} className="btn-primary">
+              <Plus className="h-4 w-4" /> Raise Attendance
+            </button>
+          )}
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input w-auto" />
           <button type="button" onClick={() => setDayPrintOpen(true)} className="btn-secondary">
             <Download className="h-4 w-4 text-sky-600" /> Day Attendance
@@ -441,7 +465,6 @@ export function AttendancePage() {
                   periodLabel={monthlyData.periodLabel}
                   subjectLabel="Monthly Register"
                   subjectValue={monthlyData.monthLabel}
-                  metaLine="P = Present · HD = Half Day (after 12:00 PM) · OD = On Duty (Present) · L = Leave · A = Absent · SUN = Sunday · XMAS = Christmas"
                 />
 
                 <div className="overflow-x-auto rounded-xl border border-sky-200/80 print:overflow-visible print:rounded-none print:border-0">
@@ -575,6 +598,50 @@ export function AttendancePage() {
           </div>
         </div>
       )}
+
+      <Modal open={raiseOpen} onClose={() => setRaiseOpen(false)} title="Raise Attendance Request">
+        <form onSubmit={handleRaiseSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Date</label>
+              <input
+                type="date"
+                required
+                className="date-picker-blue"
+                value={raiseForm.date}
+                onChange={(e) => setRaiseForm({ ...raiseForm, date: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
+              <input
+                type="time"
+                required
+                className="input"
+                value={raiseForm.requestedLoginTime}
+                onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-cryo-900 mb-1">Reason</label>
+            <textarea
+              required
+              rows={3}
+              className="input"
+              placeholder="Explain why the biometric punch did not appear"
+              value={raiseForm.reason}
+              onChange={(e) => setRaiseForm({ ...raiseForm, reason: e.target.value })}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setRaiseOpen(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={submittingRaise} className="btn-primary">
+              {submittingRaise ? 'Submitting...' : 'Submit Request'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal open={Boolean(overrideTarget)} onClose={() => setOverrideTarget(null)} title={`Manual Override — ${overrideTarget?.internalEmployeeId}`}>
         <form onSubmit={handleOverride} className="space-y-4">
