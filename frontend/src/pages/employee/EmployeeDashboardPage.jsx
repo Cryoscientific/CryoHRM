@@ -165,27 +165,15 @@ export function EmployeeDashboardPage() {
       </div>
       <Modal open={raiseOpen} onClose={() => setRaiseOpen(false)} title="Raise Attendance Request">
         <form onSubmit={handleRaiseSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-cryo-900 mb-1">Date</label>
-              <input
-                type="date"
-                required
-                className="date-picker-blue"
-                value={raiseForm.date}
-                onChange={(e) => setRaiseForm({ ...raiseForm, date: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
-              <input
-                type="time"
-                required
-                className="input"
-                value={raiseForm.requestedLoginTime}
-                onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
-              />
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
+            <input
+              type="time"
+              required
+              className="input"
+              value={raiseForm.requestedLoginTime}
+              onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
+            />
           </div>
           <div>
             <label className="block text-sm font-medium text-cryo-900 mb-1">Reason</label>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Plus, RefreshCw, Clock, Edit3, Coffee, Download, Printer, CalendarDays, X } from 'lucide-react';
+import { Check, RefreshCw, Clock, Edit3, Coffee, Download, Printer, CalendarDays, X } from 'lucide-react';
 import { attendanceApi, employeeApi, reportApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -252,11 +252,6 @@ export function AttendancePage() {
           <h1 className="text-2xl font-bold text-cryo-950">Daily Attendance</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {user?.employeeId && (
-            <button type="button" onClick={() => setRaiseOpen(true)} className="btn-primary">
-              <Plus className="h-4 w-4" /> Raise Attendance
-            </button>
-          )}
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input w-auto" />
           <button type="button" onClick={() => setDayPrintOpen(true)} className="btn-secondary">
             <Download className="h-4 w-4 text-sky-600" /> Day Attendance
