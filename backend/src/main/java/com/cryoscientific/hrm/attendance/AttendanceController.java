@@ -100,6 +100,18 @@ public class AttendanceController {
     public AttendanceDaily override(@PathVariable String id,
                                     @Valid @RequestBody OverrideRequest req,
                                     @AuthenticationPrincipal UserPrincipal actor) {
+        if (actor != null && actor.role() != com.cryoscientific.hrm.auth.Role.HR_ADMIN) {
+            AttendanceDaily existing = attendanceDailyRepository.findById(id)
+                    .orElseThrow(() -> ApiException.notFound("Attendance record not found: " + id));
+            Optional<Set<String>> scoped = departmentService.resolveScopedDepartmentIds(actor);
+            if (scoped.isPresent()) {
+                String empDept = employeeRepository.findByEmployeeId(existing.getInternalEmployeeId())
+                        .map(Employee::getDepartmentId).orElse(null);
+                if (empDept == null || !scoped.get().contains(empDept)) {
+                    throw ApiException.forbidden("You can only fix attendance for employees in your assigned department(s).");
+                }
+            }
+        }
         return attendanceService.overrideDaily(
                 id, req.status(), req.firstCheckIn(), req.lastCheckOut(), req.note(), actor);
     }

@@ -292,8 +292,26 @@ public class AttendanceService {
         daily.setStatus(status);
         daily.setFirstCheckIn(firstCheckIn);
         daily.setLastCheckOut(lastCheckOut);
+        // Clear any dangling open break interval when manually fixed
+        if (daily.getBreaks() != null && !daily.getBreaks().isEmpty()) {
+            List<AttendanceDaily.BreakInterval> closed = daily.getBreaks().stream()
+                    .filter(b -> b.getEnd() != null)
+                    .toList();
+            daily.setBreaks(closed);
+            long closedBreakMins = closed.stream().mapToLong(AttendanceDaily.BreakInterval::getDurationMinutes).sum();
+            daily.setTotalBreakMinutes(closedBreakMins);
+        }
         if (firstCheckIn != null && lastCheckOut != null && lastCheckOut.isAfter(firstCheckIn)) {
-            daily.setTotalWorkMinutes(Duration.between(firstCheckIn, lastCheckOut).toMinutes());
+            long gross = Duration.between(firstCheckIn, lastCheckOut).toMinutes();
+            daily.setTotalWorkMinutes(Math.max(0, gross - daily.getTotalBreakMinutes()));
+        } else if (firstCheckIn == null || lastCheckOut == null) {
+            daily.setTotalWorkMinutes(0);
+        }
+        if (firstCheckIn != null && daily.getDate() != null) {
+            Instant shiftStart = ZonedDateTime.of(daily.getDate(), AttendanceCalculator.DEFAULT_SHIFT_START, getOrgZone()).toInstant();
+            daily.setLateMinutes(firstCheckIn.isAfter(shiftStart) ? Duration.between(shiftStart, firstCheckIn).toMinutes() : 0);
+        } else {
+            daily.setLateMinutes(0);
         }
         daily.setManualOverride(true);
         daily.setOverrideNote(note.trim());

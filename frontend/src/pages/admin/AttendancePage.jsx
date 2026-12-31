@@ -61,7 +61,24 @@ export function AttendancePage() {
   const [processing, setProcessing] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
   const [overrideTarget, setOverrideTarget] = useState(null);
-  const [overrideForm, setOverrideForm] = useState({ status: 'PRESENT', note: '' });
+  const [overrideForm, setOverrideForm] = useState({ status: 'PRESENT', loginTime: '', logoutTime: '', note: '' });
+  const canFix = isHrAdmin || isManager || user?.role === 'DEPARTMENT_HEAD';
+
+  function isoToTimeInput(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    } catch {
+      return '';
+    }
+  }
+
+  function timeInputToIso(dateStr, hhmm) {
+    if (!dateStr || !hhmm) return null;
+    return new Date(`${dateStr}T${hhmm}:00+05:30`).toISOString();
+  }
   const [monthlyOpen, setMonthlyOpen] = useState(false);
   const [monthlyData, setMonthlyData] = useState(null);
   const [loadingMonthly, setLoadingMonthly] = useState(false);
@@ -229,13 +246,14 @@ export function AttendancePage() {
   async function handleOverride(e) {
     e.preventDefault();
     try {
+      const targetDate = overrideTarget.date || date;
       await attendanceApi.override(overrideTarget.id, {
         status: overrideForm.status,
-        firstCheckIn: overrideTarget.firstCheckIn,
-        lastCheckOut: overrideTarget.lastCheckOut,
+        firstCheckIn: overrideForm.loginTime ? timeInputToIso(targetDate, overrideForm.loginTime) : null,
+        lastCheckOut: overrideForm.logoutTime ? timeInputToIso(targetDate, overrideForm.logoutTime) : null,
         note: overrideForm.note,
       });
-      showToast('Attendance override saved & audited.', 'success');
+      showToast('Attendance updated & net hours recalculated.', 'success');
       setOverrideTarget(null);
       load();
     } catch (err) {
@@ -286,7 +304,7 @@ export function AttendancePage() {
                   <th className="px-5 py-3.5">Late (from 9:30 AM)</th>
                   <th className="px-5 py-3.5">Punches</th>
                   <th className="px-5 py-3.5">Status</th>
-                  {isHrAdmin && <th className="px-5 py-3.5 text-right no-print">Override</th>}
+                  {canFix && <th className="px-5 py-3.5 text-right no-print">Fix</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/80">
@@ -361,10 +379,23 @@ export function AttendancePage() {
                         <StatusBadge value={r.status} />
                         {r.manualOverride && <span className="ml-1.5 text-[10px] font-semibold text-slate-500">(edited)</span>}
                       </td>
-                      {isHrAdmin && (
+                      {canFix && (
                         <td className="px-5 py-3 text-right no-print">
-                          <button type="button" onClick={() => { setOverrideTarget(r); setOverrideForm({ status: r.status, note: '' }); }}
-                            className="btn-secondary text-xs px-2.5 py-1.5"><Edit3 className="h-3.5 w-3.5" /> Fix</button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOverrideTarget(r);
+                              setOverrideForm({
+                                status: r.status,
+                                loginTime: isoToTimeInput(r.firstCheckIn),
+                                logoutTime: isoToTimeInput(r.lastCheckOut),
+                                note: '',
+                              });
+                            }}
+                            className="btn-secondary text-xs px-2.5 py-1.5"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" /> Fix
+                          </button>
                         </td>
                       )}
                     </tr>
@@ -642,9 +673,28 @@ export function AttendancePage() {
         </form>
       </Modal>
 
-      <Modal open={Boolean(overrideTarget)} onClose={() => setOverrideTarget(null)} title={`Manual Override — ${overrideTarget?.internalEmployeeId}`}>
+      <Modal open={Boolean(overrideTarget)} onClose={() => setOverrideTarget(null)} title={`Fix Attendance — ${overrideTarget?.internalEmployeeId}`}>
         <form onSubmit={handleOverride} className="space-y-4">
-          <p className="text-xs text-slate-500">Manual overrides are recorded permanently in the security audit trail and do not modify raw biometric logs.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Login Time</label>
+              <input
+                type="time"
+                className="input"
+                value={overrideForm.loginTime}
+                onChange={(e) => setOverrideForm({ ...overrideForm, loginTime: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Logout Time</label>
+              <input
+                type="time"
+                className="input"
+                value={overrideForm.logoutTime}
+                onChange={(e) => setOverrideForm({ ...overrideForm, logoutTime: e.target.value })}
+              />
+            </div>
+          </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
             <select className="input" value={overrideForm.status} onChange={(e) => setOverrideForm({ ...overrideForm, status: e.target.value })}>
@@ -654,13 +704,13 @@ export function AttendancePage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Audit Reason Note</label>
-            <textarea required rows={3} className="input" placeholder="e.g., Verified field visit with manager"
+            <label className="block text-sm font-medium text-slate-700 mb-1">Reason Note</label>
+            <textarea required rows={3} className="input" placeholder="e.g., Missed punch after lunch break"
               value={overrideForm.note} onChange={(e) => setOverrideForm({ ...overrideForm, note: e.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOverrideTarget(null)} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">Save Override</button>
+            <button type="submit" className="btn-primary">Save</button>
           </div>
         </form>
       </Modal>

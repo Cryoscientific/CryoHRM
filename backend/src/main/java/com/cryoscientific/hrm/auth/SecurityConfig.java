@@ -97,12 +97,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/payslips/**")
                         .hasAnyRole("ACCOUNTS", "HR_ADMIN")
 
-                        // Leave approvals & attendance raise approvals allowed for Manager, HR_ADMIN & Department Head (rules enforced in controller)
+                        // Leave approvals, attendance raise approvals & Fix/Override allowed for Manager, HR_ADMIN & Department Head (scoped in controller)
                         .requestMatchers(HttpMethod.POST,
                                 "/api/leaves/*/approve",
                                 "/api/leaves/*/reject",
                                 "/api/attendance-requests/*/approve",
-                                "/api/attendance-requests/*/reject"
+                                "/api/attendance-requests/*/reject",
+                                "/api/attendance/daily/*/override"
                         ).hasAnyRole("HR_ADMIN", "MANAGER", "DEPARTMENT_HEAD")
 
                         // Granted leave quota updates allowed for Manager, HR_ADMIN & Department Head (controller scopes to department)
