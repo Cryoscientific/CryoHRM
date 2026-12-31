@@ -81,6 +81,8 @@ export function PayslipsPage() {
   const [loadingAtt, setLoadingAtt] = useState(false);
   const [attModalData, setAttModalData] = useState(null);
   const [loadingAttModal, setLoadingAttModal] = useState(false);
+  const [tab, setTab] = useState('generate');
+  const [viewEmpId, setViewEmpId] = useState('');
   const [form, setForm] = useState({
     employeeId: '',
     month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
@@ -226,7 +228,7 @@ export function PayslipsPage() {
       <div className={`space-y-6 ${viewSlip ? 'no-print' : ''}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-cryo-950">Payslips</h1>
-        {selectedEmp && form.month && (
+        {tab === 'generate' && selectedEmp && form.month && (
           <button
             type="button"
             onClick={() => {
@@ -239,6 +241,142 @@ export function PayslipsPage() {
           </button>
         )}
       </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-sky-200/80">
+        <button
+          type="button"
+          onClick={() => setTab('generate')}
+          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            tab === 'generate' ? 'border-sky-600 text-cryo-800' : 'border-transparent text-slate-500 hover:text-cryo-800'
+          }`}
+        >
+          <Receipt className="h-4 w-4" />
+          Generate Payslip
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab('view');
+            if (!viewEmpId && employees.length > 0) setViewEmpId(employees[0].employeeId);
+          }}
+          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+            tab === 'view' ? 'border-sky-600 text-cryo-800' : 'border-transparent text-slate-500 hover:text-cryo-800'
+          }`}
+        >
+          <Eye className="h-4 w-4" />
+          View Payslips
+        </button>
+      </div>
+
+      {tab === 'view' ? (() => {
+        const filteredSlips = viewEmpId
+          ? payslips.filter((s) => s.employeeId === viewEmpId)
+          : payslips;
+        const totalNet = filteredSlips.reduce((sum, s) => sum + Number(s.netPay || 0), 0);
+        const viewEmp = employees.find((e) => e.employeeId === viewEmpId);
+        return (
+          <div className="space-y-4">
+            <div className="card p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t-4 border-t-sky-500">
+              <div className="w-full sm:max-w-sm">
+                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">
+                  Select Employee
+                </label>
+                <select
+                  className="input"
+                  value={viewEmpId}
+                  onChange={(e) => setViewEmpId(e.target.value)}
+                >
+                  <option value="">All Employees</option>
+                  {employees.map((e) => (
+                    <option key={e.id} value={e.employeeId}>
+                      {e.employeeId} — {e.fullName} {isInternEmployee(e) ? '(Intern)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-wrap items-center gap-6 text-xs">
+                <div>
+                  <span className="text-slate-500 block uppercase tracking-wide">Total Payslips</span>
+                  <strong className="text-lg text-cryo-950">{filteredSlips.length}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500 block uppercase tracking-wide">Total Net Paid</span>
+                  <strong className="text-lg text-emerald-700">{formatInr(totalNet)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="card overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-sky-100">
+                <h2 className="text-sm font-bold text-cryo-950">
+                  {viewEmp ? `Payslips — ${viewEmp.fullName} (${viewEmp.employeeId})` : 'All Employee Payslips'}
+                </h2>
+              </div>
+              {loading ? <PageLoader /> : filteredSlips.length === 0 ? (
+                <EmptyState icon={Receipt} title="No payslips found for this employee" />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-sm">
+                    <thead className="table-head">
+                      <tr>
+                        {!viewEmpId && <th className="px-5 py-3">Employee</th>}
+                        <th className="px-5 py-3">Pay Period</th>
+                        <th className="px-5 py-3">Type</th>
+                        <th className="px-5 py-3 text-right">Working / LOP</th>
+                        <th className="px-5 py-3 text-right">Earnings</th>
+                        <th className="px-5 py-3 text-right">Deductions</th>
+                        <th className="px-5 py-3 text-right">Net Pay</th>
+                        <th className="px-5 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-sky-100/70">
+                      {filteredSlips.map((slip) => (
+                        <tr key={slip.id} className="hover:bg-sky-50/40">
+                          {!viewEmpId && (
+                            <td className="px-5 py-3 whitespace-nowrap">
+                              <span className="font-semibold text-cryo-950 block">{slip.employeeName}</span>
+                              <span className="font-mono text-xs text-slate-500">{slip.employeeId}</span>
+                            </td>
+                          )}
+                          <td className="px-5 py-3 font-semibold text-cryo-950 whitespace-nowrap">{slip.payPeriodLabel}</td>
+                          <td className="px-5 py-3">
+                            <Badge tone={slip.employmentType === 'INTERN' ? 'cyan' : 'blue'}>
+                              {slip.employmentType === 'INTERN' ? 'Intern' : 'Employee'}
+                            </Badge>
+                          </td>
+                          <td className="px-5 py-3 text-right text-xs whitespace-nowrap">
+                            {slip.workingDays || '—'} / <span className={Number(slip.lopDays || 0) > 0 ? 'font-bold text-rose-700' : 'text-slate-500'}>{slip.lopDays || 0}</span>
+                          </td>
+                          <td className="px-5 py-3 text-right">{formatInr(slip.totalEarnings)}</td>
+                          <td className="px-5 py-3 text-right text-rose-700">{formatInr(slip.totalDeductions)}</td>
+                          <td className="px-5 py-3 text-right font-bold text-emerald-700">{formatInr(slip.netPay)}</td>
+                          <td className="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
+                            <button type="button" onClick={() => setViewSlip(slip)} className="btn-secondary text-xs px-2.5 py-1.5">
+                              <Eye className="h-3.5 w-3.5" /> PDF
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEmployeeMonthlyAttendance(slip.employeeId, slip.year, slip.month)}
+                              className="btn-secondary text-xs px-2.5 py-1.5"
+                            >
+                              <CalendarClock className="h-3.5 w-3.5" /> Attendance
+                            </button>
+                            <button type="button" onClick={() => handleDelete(slip)} className="rounded-xl p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })() : (
+      <>
 
       {/* Generate Payslip Card */}
       <form onSubmit={handleGenerate} className="card p-6 space-y-5 border-t-4 border-t-sky-500">
@@ -548,6 +686,8 @@ export function PayslipsPage() {
           </div>
         )}
       </div>
+      </>
+      )}
       </div>
 
       <PayslipViewModal payslip={viewSlip} onClose={() => setViewSlip(null)} />
