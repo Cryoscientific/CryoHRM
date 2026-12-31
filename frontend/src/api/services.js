@@ -109,6 +109,8 @@ export const reportApi = {
 };
 
 export const payslipApi = {
+  previewAttendance: (employeeId, year, month) =>
+    api.get('/payslips/preview-attendance', { params: { employeeId, year, month } }).then((r) => r.data),
   generate: (payload) => api.post('/payslips', payload).then((r) => r.data),
   list: (params) => api.get('/payslips', { params }).then((r) => r.data),
   get: (id) => api.get(`/payslips/${id}`).then((r) => r.data),

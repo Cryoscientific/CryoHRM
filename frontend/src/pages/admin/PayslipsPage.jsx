@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Receipt, Eye, Trash2, CalendarClock } from 'lucide-react';
 import { employeeApi, payslipApi } from '../../api/services';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { PageLoader, EmptyState, Badge } from '../../components/Ui';
@@ -18,12 +19,24 @@ function isInternEmployee(emp) {
   return d.includes('trainee') || d.includes('intern');
 }
 
-function computePreview(grossRaw, isIntern) {
-  const gross = Math.max(0, Number(grossRaw || 0));
+function computePreview(grossRaw, isIntern, workingDaysRaw, lopDaysRaw) {
+  const enteredGross = Math.max(0, Number(grossRaw || 0));
+  const workingDays = Math.max(0, Math.floor(Number(workingDaysRaw || 0)));
+  const lopDays = Math.max(0, Number(lopDaysRaw || 0));
+  let lopDeduction = 0;
+  if (workingDays > 0 && lopDays > 0) {
+    const cappedLop = Math.min(lopDays, workingDays);
+    lopDeduction = Math.round(((enteredGross / workingDays) * cappedLop) * 100) / 100;
+  }
+  const gross = Math.max(0, Math.round((enteredGross - lopDeduction) * 100) / 100);
   if (isIntern) {
     const tds = Math.round(gross * 0.01 * 100) / 100;
     return {
       isIntern: true,
+      enteredGross,
+      workingDays,
+      lopDays,
+      lopDeduction,
       basic: gross,
       da: 0,
       hra: 0,
@@ -43,6 +56,10 @@ function computePreview(grossRaw, isIntern) {
   const totalDeductions = Math.round((pf + tax) * 100) / 100;
   return {
     isIntern: false,
+    enteredGross,
+    workingDays,
+    lopDays,
+    lopDeduction,
     basic,
     da,
     hra,
@@ -56,12 +73,15 @@ function computePreview(grossRaw, isIntern) {
 }
 
 export function PayslipsPage() {
+  const { isAccounts } = useAuth();
   const now = new Date();
   const [employees, setEmployees] = useState([]);
   const [payslips, setPayslips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [viewSlip, setViewSlip] = useState(null);
+  const [attSummary, setAttSummary] = useState(null);
+  const [loadingAtt, setLoadingAtt] = useState(false);
   const [form, setForm] = useState({
     employeeId: '',
     month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
@@ -72,6 +92,8 @@ export function PayslipsPage() {
     pfNumber: '',
     workLocation: 'Chennai',
     payDays: String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()),
+    workingDays: '',
+    lopDays: '0',
     computerGenerated: true,
   });
   const { showToast } = useToast();
@@ -94,7 +116,36 @@ export function PayslipsPage() {
   }, []);
 
   const selectedEmp = employees.find((e) => e.employeeId === form.employeeId);
-  const preview = computePreview(form.grossAmount, isInternEmployee(selectedEmp));
+  const preview = computePreview(form.grossAmount, isInternEmployee(selectedEmp), form.workingDays, form.lopDays);
+
+  useEffect(() => {
+    if (!form.employeeId || !form.month || !form.month.includes('-')) {
+      setAttSummary(null);
+      return;
+    }
+    const [yr, mo] = form.month.split('-').map(Number);
+    if (!yr || !mo) return;
+    let cancelled = false;
+    setLoadingAtt(true);
+    payslipApi.previewAttendance(form.employeeId, yr, mo)
+      .then((data) => {
+        if (cancelled) return;
+        setAttSummary(data);
+        setForm((prev) => ({
+          ...prev,
+          workingDays: String(data.workingDays ?? ''),
+          lopDays: String(data.suggestedLopDays ?? 0),
+          payDays: String(Math.max(0, (data.workingDays ?? 0) - (data.suggestedLopDays ?? 0))),
+        }));
+      })
+      .catch(() => {
+        if (!cancelled) setAttSummary(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingAtt(false);
+      });
+    return () => { cancelled = true; };
+  }, [form.employeeId, form.month]);
 
   function handleSelectEmployee(empId) {
     const emp = employees.find((e) => e.employeeId === empId);
@@ -105,7 +156,7 @@ export function PayslipsPage() {
       panNumber: emp?.panNumber || '',
       uanNumber: emp?.uanNumber || '',
       pfNumber: emp?.pfNumber || '',
-      workLocation: emp?.workLocation || 'Chennai',
+      workLocation: emp?.workLocation || '',
     }));
   }
 
@@ -124,11 +175,13 @@ export function PayslipsPage() {
         month: m,
         grossAmount: Number(form.grossAmount),
         dateOfBirth: form.dateOfBirth || null,
-        panNumber: form.panNumber.trim() || null,
-        uanNumber: form.uanNumber.trim() || null,
-        pfNumber: form.pfNumber.trim() || null,
-        workLocation: form.workLocation.trim() || 'Chennai',
+        panNumber: form.panNumber.trim(),
+        uanNumber: form.uanNumber.trim(),
+        pfNumber: form.pfNumber.trim(),
+        workLocation: form.workLocation.trim(),
         payDays: form.payDays ? Number(form.payDays) : null,
+        workingDays: form.workingDays ? Number(form.workingDays) : null,
+        lopDays: form.lopDays ? Number(form.lopDays) : 0,
         computerGenerated: Boolean(form.computerGenerated),
       });
       showToast('Payslip generated.', 'success');
@@ -158,8 +211,8 @@ export function PayslipsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-cryo-950">Payslips</h1>
         {selectedEmp && (
-          <Link to={`/admin/employees/${encodeURIComponent(selectedEmp.employeeId)}`} className="btn-secondary">
-            <CalendarClock className="h-4 w-4" /> View {selectedEmp.fullName}'s Attendance
+          <Link to={isAccounts ? '/admin/attendance' : `/admin/employees/${encodeURIComponent(selectedEmp.employeeId)}`} className="btn-secondary">
+            <CalendarClock className="h-4 w-4" /> View Attendance
           </Link>
         )}
       </div>
@@ -281,7 +334,72 @@ export function PayslipsPage() {
               onChange={(e) => setForm({ ...form, payDays: e.target.value.replace(/[^0-9.]/g, '') })}
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Working Days</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="input"
+              placeholder="e.g. 26"
+              value={form.workingDays}
+              onChange={(e) => setForm({ ...form, workingDays: e.target.value.replace(/[^0-9]/g, '') })}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">LOP Deduction Days</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              className="input font-semibold"
+              placeholder="0"
+              value={form.lopDays}
+              onChange={(e) => {
+                const nextLop = e.target.value.replace(/[^0-9.]/g, '');
+                const wd = Number(form.workingDays || 0);
+                const lopNum = Number(nextLop || 0);
+                setForm({
+                  ...form,
+                  lopDays: nextLop,
+                  ...(wd > 0 ? { payDays: String(Math.max(0, wd - lopNum)) } : {}),
+                });
+              }}
+            />
+          </div>
         </div>
+
+        {/* Attendance & Leave Deduction Summary (auto-loaded) */}
+        {form.employeeId && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <p className="font-bold text-slate-800 uppercase tracking-wide">
+                Attendance & Leave Summary ({form.month})
+              </p>
+              <Link to={isAccounts ? '/admin/attendance' : `/admin/employees/${encodeURIComponent(form.employeeId)}`} className="font-semibold text-sky-700 hover:underline">
+                Open Monthly Attendance →
+              </Link>
+            </div>
+            {loadingAtt ? (
+              <p className="text-slate-500">Checking monthly attendance & leave balance...</p>
+            ) : attSummary ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                <div><span className="text-slate-500 block">Working Days</span><strong className="text-slate-900">{attSummary.workingDays}</strong></div>
+                <div><span className="text-slate-500 block">Present</span><strong className="text-emerald-700">{attSummary.presentDays}</strong></div>
+                <div><span className="text-slate-500 block">Half-Day (0.5)</span><strong className="text-amber-700">{attSummary.halfDays}</strong></div>
+                <div><span className="text-slate-500 block">Absent</span><strong className="text-rose-700">{attSummary.absentDays}</strong></div>
+                <div><span className="text-slate-500 block">Sick Leave</span><strong className="text-sky-700">{attSummary.sickLeaveDays}</strong></div>
+                <div><span className="text-slate-500 block">Casual + Comp-Off</span><strong className="text-slate-900">{attSummary.casualAvailable} + {attSummary.compOffAvailable}</strong></div>
+                <div>
+                  <span className="text-slate-500 block">Suggested LOP</span>
+                  <strong className={attSummary.suggestedLopDays > 0 ? 'text-rose-700' : 'text-emerald-700'}>
+                    {attSummary.suggestedLopDays} day(s)
+                  </strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-slate-500">Attendance summary unavailable for this month.</p>
+            )}
+          </div>
+        )}
 
         <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
           <input
@@ -295,33 +413,45 @@ export function PayslipsPage() {
 
         {/* Live Salary Breakdown Preview */}
         {Number(form.grossAmount) > 0 && (
-          <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 grid gap-4 sm:grid-cols-3 text-xs">
-            <div className="space-y-1">
-              <p className="font-bold text-cryo-900 uppercase tracking-wide">Earnings</p>
-              {preview.isIntern ? (
-                <p>Basic Pay: <strong>{formatInr(preview.basic)}</strong></p>
-              ) : (
-                <>
-                  <p>Basic (60%): <strong>{formatInr(preview.basic)}</strong></p>
-                  <p>DA (10%): <strong>{formatInr(preview.da)}</strong></p>
-                  <p>HRA (30%): <strong>{formatInr(preview.hra)}</strong></p>
-                </>
-              )}
-            </div>
-            <div className="space-y-1">
-              <p className="font-bold text-rose-800 uppercase tracking-wide">Deductions</p>
-              {preview.isIntern ? (
-                <p>Deduction (1%): <strong>{formatInr(preview.tds)}</strong></p>
-              ) : (
-                <>
-                  <p>PF (12% of Basic+DA): <strong>{formatInr(preview.pf)}</strong></p>
-                  <p>Tax Deduction: <strong>{formatInr(preview.tax)}</strong></p>
-                </>
-              )}
-            </div>
-            <div className="flex flex-col justify-center items-start sm:items-end">
-              <p className="font-bold text-sky-900 uppercase tracking-wide">Net Pay</p>
-              <p className="text-2xl font-extrabold text-cryo-950">{formatInr(preview.netPay)}</p>
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 space-y-3 text-xs">
+            {preview.lopDays > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200/80 pb-2 text-slate-700">
+                <span>
+                  Entered Salary: <strong>{formatInr(preview.enteredGross)}</strong> − Loss of Pay ({preview.lopDays} day{preview.lopDays === 1 ? '' : 's'} / {preview.workingDays} working days): <strong className="text-rose-700">{formatInr(preview.lopDeduction)}</strong>
+                </span>
+                <span>
+                  Adjusted Gross: <strong className="text-cryo-950">{formatInr(preview.totalEarnings)}</strong>
+                </span>
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-1">
+                <p className="font-bold text-cryo-900 uppercase tracking-wide">Earnings</p>
+                {preview.isIntern ? (
+                  <p>Basic Pay: <strong>{formatInr(preview.basic)}</strong></p>
+                ) : (
+                  <>
+                    <p>Basic (60%): <strong>{formatInr(preview.basic)}</strong></p>
+                    <p>DA (10%): <strong>{formatInr(preview.da)}</strong></p>
+                    <p>HRA (30%): <strong>{formatInr(preview.hra)}</strong></p>
+                  </>
+                )}
+              </div>
+              <div className="space-y-1">
+                <p className="font-bold text-rose-800 uppercase tracking-wide">Deductions</p>
+                {preview.isIntern ? (
+                  <p>Deduction (1%): <strong>{formatInr(preview.tds)}</strong></p>
+                ) : (
+                  <>
+                    <p>PF (12% of Basic+DA): <strong>{formatInr(preview.pf)}</strong></p>
+                    <p>Tax Deduction: <strong>{formatInr(preview.tax)}</strong></p>
+                  </>
+                )}
+              </div>
+              <div className="flex flex-col justify-center items-start sm:items-end">
+                <p className="font-bold text-sky-900 uppercase tracking-wide">Net Pay</p>
+                <p className="text-2xl font-extrabold text-cryo-950">{formatInr(preview.netPay)}</p>
+              </div>
             </div>
           </div>
         )}
@@ -369,7 +499,7 @@ export function PayslipsPage() {
                       <button type="button" onClick={() => setViewSlip(slip)} className="btn-secondary text-xs px-2.5 py-1.5">
                         <Eye className="h-3.5 w-3.5" /> PDF
                       </button>
-                      <Link to={`/admin/employees/${encodeURIComponent(slip.employeeId)}`} className="btn-secondary text-xs px-2.5 py-1.5">
+                      <Link to={isAccounts ? '/admin/attendance' : `/admin/employees/${encodeURIComponent(slip.employeeId)}`} className="btn-secondary text-xs px-2.5 py-1.5">
                         <CalendarClock className="h-3.5 w-3.5" /> Attendance
                       </Link>
                       <button type="button" onClick={() => handleDelete(slip)} className="rounded-xl p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700">

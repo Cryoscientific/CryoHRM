@@ -1,5 +1,8 @@
 package com.cryoscientific.hrm.payslip;
 
+import com.cryoscientific.hrm.attendance.AttendanceDaily;
+import com.cryoscientific.hrm.attendance.AttendanceDailyRepository;
+import com.cryoscientific.hrm.attendance.CompanyHolidays;
 import com.cryoscientific.hrm.audit.AuditService;
 import com.cryoscientific.hrm.auth.UserPrincipal;
 import com.cryoscientific.hrm.common.ApiException;
@@ -8,7 +11,10 @@ import com.cryoscientific.hrm.department.DepartmentRepository;
 import com.cryoscientific.hrm.employee.Employee;
 import com.cryoscientific.hrm.employee.EmployeeRepository;
 import com.cryoscientific.hrm.employee.EmploymentType;
+import com.cryoscientific.hrm.leave.CompOffService;
 import com.cryoscientific.hrm.leave.LeavePolicy;
+import com.cryoscientific.hrm.leave.LeaveRequest;
+import com.cryoscientific.hrm.leave.LeaveRequestRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -21,12 +27,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.time.YearMonth;
+import java.util.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -35,6 +41,9 @@ public class PayslipController {
     private final PayslipRepository payslipRepository;
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
+    private final AttendanceDailyRepository attendanceDailyRepository;
+    private final LeaveRequestRepository leaveRequestRepository;
+    private final CompOffService compOffService;
     private final AuditService auditService;
 
     public record GeneratePayslipRequest(
@@ -48,8 +57,125 @@ public class PayslipController {
             String pfNumber,
             String workLocation,
             Double payDays,
+            Integer workingDays,
+            Double lopDays,
             Boolean computerGenerated
     ) {}
+
+    public static int computeWorkingDays(int year, int month) {
+        YearMonth ym = YearMonth.of(year, month);
+        int count = 0;
+        for (int day = 1; day <= ym.lengthOfMonth(); day++) {
+            LocalDate d = ym.atDay(day);
+            if (d.getDayOfWeek() != DayOfWeek.SUNDAY && !CompanyHolidays.isHoliday(d)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @GetMapping("/api/payslips/preview-attendance")
+    public Map<String, Object> previewAttendance(@RequestParam String employeeId,
+                                                 @RequestParam @Min(2020) @Max(2100) int year,
+                                                 @RequestParam @Min(1) @Max(12) int month) {
+        String empId = employeeId.trim().toUpperCase(Locale.ROOT);
+        Employee emp = employeeRepository.findByEmployeeId(empId)
+                .orElseThrow(() -> ApiException.notFound("Employee not found: " + empId));
+
+        YearMonth ym = YearMonth.of(year, month);
+        LocalDate start = ym.atDay(1);
+        LocalDate end = ym.atEndOfMonth();
+        int workingDays = computeWorkingDays(year, month);
+
+        List<AttendanceDaily> dailyList = attendanceDailyRepository
+                .findByInternalEmployeeIdAndDateBetweenOrderByDateDesc(empId, start, end);
+        Map<LocalDate, AttendanceDaily> byDate = new HashMap<>();
+        for (AttendanceDaily r : dailyList) {
+            if (r.getDate() == null) continue;
+            AttendanceDaily prev = byDate.get(r.getDate());
+            if (prev == null || (prev.getFirstCheckIn() == null && r.getFirstCheckIn() != null)) {
+                byDate.put(r.getDate(), r);
+            }
+        }
+
+        List<LeaveRequest> empLeaves = leaveRequestRepository.findByInternalEmployeeIdOrderByCreatedAtDesc(empId);
+        Set<LocalDate> sickLeaveDates = new HashSet<>();
+        for (LeaveRequest lr : empLeaves) {
+            if (lr.getLeaveType() == LeaveRequest.LeaveType.SICK
+                    && lr.getStatus() == LeaveRequest.Status.APPROVED
+                    && lr.getStartDate() != null && lr.getEndDate() != null) {
+                LocalDate cur = lr.getStartDate().isBefore(start) ? start : lr.getStartDate();
+                LocalDate last = lr.getEndDate().isAfter(end) ? end : lr.getEndDate();
+                while (!cur.isAfter(last)) {
+                    if (cur.getDayOfWeek() != DayOfWeek.SUNDAY && !CompanyHolidays.isHoliday(cur)) {
+                        sickLeaveDates.add(cur);
+                    }
+                    cur = cur.plusDays(1);
+                }
+            }
+        }
+
+        int presentDays = 0;
+        int halfDays = 0;
+        int absentDays = 0;
+        for (AttendanceDaily r : byDate.values()) {
+            LocalDate d = r.getDate();
+            if (d.getDayOfWeek() == DayOfWeek.SUNDAY || CompanyHolidays.isHoliday(d)) {
+                continue;
+            }
+            if (sickLeaveDates.contains(d)) {
+                continue; // Approved sick leave has no LOP deduction
+            }
+            if (r.getStatus() == AttendanceDaily.Status.PRESENT) {
+                presentDays++;
+            } else if (r.getStatus() == AttendanceDaily.Status.HALF_DAY) {
+                halfDays++;
+            } else if (r.getStatus() == AttendanceDaily.Status.ABSENT) {
+                absentDays++;
+            }
+        }
+
+        Map<String, Object> summary = LeavePolicy.computeSummary(emp, empLeaves, start);
+        double casualAvailable = 0.0;
+        Object balancesObj = summary.get("balances");
+        if (balancesObj instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> m && "CASUAL".equals(String.valueOf(m.get("leaveType")))) {
+                    Object avail = m.get("available");
+                    if (avail instanceof Number num) {
+                        casualAvailable = num.doubleValue();
+                    }
+                }
+            }
+        }
+
+        Map<String, Object> compOff = compOffService.computeForEmployee(empId);
+        double compOffAvailable = 0.0;
+        Object coAvail = compOff.get("available");
+        if (coAvail instanceof Number num) {
+            compOffAvailable = num.doubleValue();
+        }
+
+        double totalAbsentEquivalent = absentDays + (halfDays * 0.5);
+        double paidLeaveAllowance = casualAvailable + compOffAvailable;
+        double suggestedLopDays = Math.max(0.0, totalAbsentEquivalent - paidLeaveAllowance);
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("employeeId", empId);
+        res.put("year", year);
+        res.put("month", month);
+        res.put("calendarDays", ym.lengthOfMonth());
+        res.put("workingDays", workingDays);
+        res.put("presentDays", presentDays);
+        res.put("halfDays", halfDays);
+        res.put("absentDays", absentDays);
+        res.put("sickLeaveDays", sickLeaveDates.size());
+        res.put("casualAvailable", casualAvailable);
+        res.put("compOffAvailable", compOffAvailable);
+        res.put("totalAbsentEquivalent", totalAbsentEquivalent);
+        res.put("suggestedLopDays", suggestedLopDays);
+        return res;
+    }
 
     @PostMapping("/api/payslips")
     public ResponseEntity<Payslip> generate(@Valid @RequestBody GeneratePayslipRequest req,
@@ -91,7 +217,11 @@ public class PayslipController {
         }
 
         boolean isIntern = LeavePolicy.isTraineeOrIntern(emp);
-        PayslipCalculator.Breakdown b = PayslipCalculator.calculate(req.grossAmount(), isIntern);
+        int workingDays = (req.workingDays() != null && req.workingDays() > 0)
+                ? req.workingDays()
+                : computeWorkingDays(req.year(), req.month());
+        double lopDays = req.lopDays() != null ? Math.max(0.0, req.lopDays()) : 0.0;
+        PayslipCalculator.Breakdown b = PayslipCalculator.calculate(req.grossAmount(), isIntern, workingDays, lopDays);
 
         String deptName = "Unassigned";
         if (emp.getDepartmentId() != null && !emp.getDepartmentId().isBlank()) {
@@ -132,6 +262,9 @@ public class PayslipController {
             slip.setBankIfscCode(emp.getBankDetails().getIfscCode());
         }
 
+        slip.setWorkingDays(b.workingDays());
+        slip.setLopDays(b.lopDays());
+        slip.setLopDeduction(b.lopDeduction());
         slip.setGrossAmount(b.grossAmount());
         slip.setBasicSalary(b.basicSalary());
         slip.setDaAmount(b.daAmount());

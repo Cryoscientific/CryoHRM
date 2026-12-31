@@ -157,7 +157,19 @@ export function PayslipViewModal({ payslip, onClose }) {
             </div>
 
             {/* Net Payable Amount (subtle, professional highlight) */}
-            <div className="mt-8 print:mt-12 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-50 px-5 py-4" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+            {Number(payslip.lopDays || 0) > 0 && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-600">
+                <span>
+                  Base Salary: <strong className="text-slate-800">{formatInr(payslip.grossAmount)}</strong>
+                  {' '}− Loss of Pay ({payslip.lopDays} day{Number(payslip.lopDays) === 1 ? '' : 's'} / {payslip.workingDays} working days):{' '}
+                  <strong className="text-slate-800">{formatInr(payslip.lopDeduction)}</strong>
+                </span>
+                <span>
+                  Adjusted Gross: <strong className="text-slate-900">{formatInr(payslip.totalEarnings)}</strong>
+                </span>
+              </div>
+            )}
+            <div className={`${Number(payslip.lopDays || 0) > 0 ? 'mt-4 print:mt-6' : 'mt-8 print:mt-12'} flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-50 px-5 py-4`} style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">Net Payable Amount</p>
                 <p className="text-xs italic text-slate-600 mt-1">{numberToIndianWords(payslip.netPay)}</p>

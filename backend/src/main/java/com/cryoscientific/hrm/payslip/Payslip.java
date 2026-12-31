@@ -46,6 +46,9 @@ public class Payslip {
     private String bankIfscCode;
 
     // Input & calculated salary components (INR)
+    private int workingDays;
+    private double lopDays;
+    private double lopDeduction;
     private double grossAmount;
     private double basicSalary;
     private double daAmount;
