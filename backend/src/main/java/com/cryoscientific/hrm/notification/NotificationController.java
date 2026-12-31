@@ -83,7 +83,9 @@ public class NotificationController {
         res.put("registeredDevices", deviceTokenRepository.count());
         res.put("lastError", pushNotificationService.getLastError());
         res.put("emailConfigured", emailNotificationService.isEnabled());
+        res.put("emailProvider", emailNotificationService.isGraphEnabled() ? "GRAPH" : emailNotificationService.isSmtpEnabled() ? "SMTP" : "NONE");
         res.put("emailSender", emailNotificationService.getFromAddress());
+        res.put("emailAccountsSender", emailNotificationService.getAccountsFromAddress());
         res.put("emailLastError", emailNotificationService.getLastError());
         return res;
     }

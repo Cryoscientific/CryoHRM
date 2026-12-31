@@ -185,7 +185,6 @@ export default function App() {
             {/* HR Admin, Manager, Accounts & Department Head portal */}
             <Route element={<RequireRoles roles={['HR_ADMIN', 'MANAGER', 'ACCOUNTS', 'DEPARTMENT_HEAD']} />}>
               <Route path="/admin" element={<AppLayout variant="admin" />}>
-                <Route path="attendance" element={<AttendancePage />} />
                 <Route path="holidays" element={<HolidaysPage />} />
                 {/* Management-only pages (blocked for ACCOUNTS) */}
                 <Route element={<RequireRoles roles={['HR_ADMIN', 'MANAGER', 'DEPARTMENT_HEAD']} />}>
@@ -194,6 +193,7 @@ export default function App() {
                   <Route path="employees/:employeeId" element={<EmployeeDetailPage />} />
                   <Route path="departments" element={<DepartmentsPage />} />
                   <Route path="departments/:id" element={<DepartmentDetailPage />} />
+                  <Route path="attendance" element={<AttendancePage />} />
                   <Route path="attendance-requests" element={<AttendanceRequestsPage />} />
                   <Route path="leaves" element={<LeavesAdminPage />} />
                 </Route>
