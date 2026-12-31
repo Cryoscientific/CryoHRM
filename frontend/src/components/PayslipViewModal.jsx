@@ -155,14 +155,22 @@ export function PayslipViewModal({ payslip, onClose }) {
             </div>
           </div>
 
-          {/* Net Pay Summary */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-50 px-5 py-3.5">
+          {/* Net Payable Amount (highlighted) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-sky-600 bg-sky-50 px-5 py-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">Net Pay Summary</p>
-              <p className="text-xs italic text-slate-600 mt-0.5">{numberToIndianWords(payslip.netPay)}</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-sky-900">Net Payable Amount</p>
+              <p className="text-xs italic text-slate-700 mt-0.5">{numberToIndianWords(payslip.netPay)}</p>
             </div>
-            <div className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-slate-900 text-xl font-extrabold shrink-0">
+            <div className="rounded-lg bg-sky-700 px-6 py-2.5 text-white text-2xl font-extrabold tracking-tight shrink-0 print:bg-sky-700 print:text-white" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
               {formatInr(payslip.netPay)}
+            </div>
+          </div>
+
+          {/* Single Formal Signature */}
+          <div className="flex justify-end pt-14">
+            <div className="w-56 border-t border-slate-500 pt-2 text-center">
+              <p className="text-xs font-bold text-slate-800">Authorized Signatory</p>
+              <p className="text-[11px] text-slate-500">{COMPANY_NAME}</p>
             </div>
           </div>
         </div>

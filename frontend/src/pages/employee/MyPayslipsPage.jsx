@@ -25,6 +25,7 @@ export function MyPayslipsPage() {
 
   return (
     <div className="space-y-6">
+      <div className={`space-y-6 ${viewSlip ? 'no-print' : ''}`}>
       <h1 className="text-2xl font-bold text-cryo-950">My Payslips</h1>
       <div className="card overflow-hidden">
         {loading ? <PageLoader /> : items.length === 0 ? (
@@ -59,6 +60,7 @@ export function MyPayslipsPage() {
             </table>
           </div>
         )}
+      </div>
       </div>
       <PayslipViewModal payslip={viewSlip} onClose={() => setViewSlip(null)} />
     </div>
