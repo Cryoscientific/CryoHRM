@@ -57,7 +57,7 @@ export function PayslipViewModal({ payslip, onClose }) {
 
   return (
     <div className="print-modal-root fixed inset-0 z-50 flex items-start justify-center bg-cryo-950/50 p-4 backdrop-blur-sm overflow-y-auto">
-      <div className="print-modal-card w-full max-w-3xl rounded-2xl bg-white border border-sky-200 shadow-2xl p-6 sm:p-8">
+      <div className="print-modal-card w-full max-w-3xl rounded-2xl bg-white border border-sky-200 shadow-2xl p-4 sm:p-8">
         <div className="no-print flex items-center justify-between gap-3 mb-4 pb-3 border-b border-sky-100">
           <h2 className="text-base font-bold text-cryo-950">Payslip — {payslip.payPeriodLabel}</h2>
           <div className="flex items-center gap-2">
@@ -77,22 +77,22 @@ export function PayslipViewModal({ payslip, onClose }) {
         <div className="print-area payslip-print-area bg-white text-slate-900">
           <div>
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b-2 border-sky-700 pb-5">
-              <div className="flex items-start gap-3.5">
-                <img src="/cryo-logo.png" alt="CryoScientific Systems" className="h-14 sm:h-16 print:h-16 w-auto object-contain" />
-                <div>
-                  <h1 className="text-lg sm:text-xl print:text-xl font-extrabold text-slate-950 leading-tight">{COMPANY_NAME}</h1>
-                  <p className="text-xs text-slate-600 max-w-sm mt-1 leading-relaxed">{COMPANY_ADDRESS}</p>
+            <div className="flex flex-col sm:flex-row print:flex-row items-start justify-between gap-3 sm:gap-4 border-b-2 border-sky-700 pb-4 sm:pb-5">
+              <div className="flex items-start gap-3">
+                <img src="/cryo-logo.png" alt="CryoScientific Systems" className="h-12 sm:h-16 print:h-16 w-auto object-contain shrink-0" />
+                <div className="min-w-0">
+                  <h1 className="text-base sm:text-xl print:text-xl font-extrabold text-slate-950 leading-tight">{COMPANY_NAME}</h1>
+                  <p className="text-[11px] sm:text-xs text-slate-600 max-w-sm mt-1 leading-relaxed">{COMPANY_ADDRESS}</p>
                 </div>
               </div>
-              <div className="text-right shrink-0">
-                <p className="text-xl sm:text-2xl print:text-2xl font-extrabold tracking-widest text-sky-800">PAYSLIP</p>
-                <p className="text-xs sm:text-sm print:text-sm font-semibold text-slate-700 mt-1">{payslip.payPeriodLabel}</p>
+              <div className="text-left sm:text-right print:text-right shrink-0">
+                <p className="text-lg sm:text-2xl print:text-2xl font-extrabold tracking-widest text-sky-800">PAYSLIP</p>
+                <p className="text-xs sm:text-sm print:text-sm font-semibold text-slate-700 mt-0.5 sm:mt-1">{payslip.payPeriodLabel}</p>
               </div>
             </div>
 
             {/* Employee Information Grid (NO ESI — only PF) */}
-            <div className="mt-8 print:mt-10 grid grid-cols-2 gap-x-8 gap-y-1 text-xs">
+            <div className="mt-6 sm:mt-8 print:mt-10 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-8 gap-y-1 text-xs">
               <InfoRow label="Emp ID" value={payslip.employeeId} />
               <InfoRow label="PAN" value={payslip.panNumber || '—'} />
               <InfoRow label="Employee Name" value={payslip.employeeName} />
@@ -205,9 +205,9 @@ export function PayslipViewModal({ payslip, onClose }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="payslip-info-row flex items-center border-b border-slate-200 py-2 px-1">
-      <div className="w-32 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="flex-1 text-xs print:text-[13px] font-semibold text-slate-900 truncate">{value || '—'}</div>
+    <div className="payslip-info-row flex items-start gap-2 border-b border-slate-200 py-2 px-1">
+      <div className="w-28 sm:w-32 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="flex-1 text-xs print:text-[13px] font-semibold text-slate-900 break-words">{value || '—'}</div>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import com.cryoscientific.hrm.leave.LeavePolicy;
 import com.cryoscientific.hrm.leave.LeaveRequest;
 import com.cryoscientific.hrm.leave.LeaveRequestRepository;
 import com.cryoscientific.hrm.notification.EmailNotificationService;
+import com.cryoscientific.hrm.notification.PushNotificationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -46,6 +47,7 @@ public class PayslipController {
     private final LeaveRequestRepository leaveRequestRepository;
     private final CompOffService compOffService;
     private final EmailNotificationService emailNotificationService;
+    private final PushNotificationService pushNotificationService;
     private final AuditService auditService;
 
     public record GeneratePayslipRequest(
@@ -341,6 +343,8 @@ public class PayslipController {
         Payslip saved = payslipRepository.save(slip);
         auditService.record(actor, "PAYSLIP_GENERATED", "payslips", saved.getId(),
                 Map.of("employeeId", empId, "period", payPeriodLabel, "netPay", saved.getNetPay()));
+
+        pushNotificationService.notifyPayslipGenerated(emp, payPeriodLabel, saved.getNetPay(), "/employee/payslips");
 
         if (emp.getEmail() != null && !emp.getEmail().isBlank()) {
             String replyTo = emailNotificationService.getAccountsFromAddress();

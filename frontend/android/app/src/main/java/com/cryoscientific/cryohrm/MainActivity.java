@@ -163,8 +163,12 @@ public class MainActivity extends BridgeActivity {
                         Toast.makeText(MainActivity.this, "Print/PDF service unavailable.", Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    boolean isPayslip = safeJob.toLowerCase().startsWith("payslip_");
+                    PrintAttributes.MediaSize mediaSize = isPayslip
+                            ? PrintAttributes.MediaSize.ISO_A4.asPortrait()
+                            : PrintAttributes.MediaSize.ISO_A4.asLandscape();
                     PrintAttributes attrs = new PrintAttributes.Builder()
-                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
+                            .setMediaSize(mediaSize)
                             .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
                             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                             .build();
