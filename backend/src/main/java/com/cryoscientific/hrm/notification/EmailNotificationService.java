@@ -1,10 +1,12 @@
 package com.cryoscientific.hrm.notification;
 
+import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -100,6 +102,43 @@ public class EmailNotificationService {
                 } catch (Exception ex) {
                     lastError = ex.getClass().getSimpleName() + ": " + ex.getMessage();
                     log.warn("[MAIL] Failed sending '{}' to {}: {}", subject, to, lastError);
+                }
+            }
+        });
+    }
+
+    public void sendHtmlAsyncFrom(String senderOverride, Collection<String> recipients, String subject, String htmlBody, String textFallback) {
+        if (!isEnabled() || recipients == null || recipients.isEmpty()) {
+            return;
+        }
+        Set<String> clean = new LinkedHashSet<>();
+        for (String r : recipients) {
+            if (r != null && !r.isBlank() && r.contains("@")) {
+                clean.add(r.trim());
+            }
+        }
+        if (clean.isEmpty()) {
+            return;
+        }
+        String effectiveFrom = (senderOverride != null && !senderOverride.isBlank() && senderOverride.contains("@"))
+                ? senderOverride.trim()
+                : fromAddress;
+        executor.submit(() -> {
+            for (String to : clean) {
+                try {
+                    MimeMessage mime = mailSender.createMimeMessage();
+                    MimeMessageHelper helper = new MimeMessageHelper(mime, true, "UTF-8");
+                    helper.setFrom(effectiveFrom);
+                    helper.setReplyTo(effectiveFrom);
+                    helper.setTo(to);
+                    helper.setSubject("CryoHRM — " + subject);
+                    helper.setText(textFallback, htmlBody);
+                    mailSender.send(mime);
+                    lastError = null;
+                    log.info("[MAIL] Sent HTML '{}' from {} to {}", subject, effectiveFrom, to);
+                } catch (Exception ex) {
+                    lastError = ex.getClass().getSimpleName() + ": " + ex.getMessage();
+                    log.warn("[MAIL] Failed sending HTML '{}' to {}: {}", subject, to, lastError);
                 }
             }
         });
