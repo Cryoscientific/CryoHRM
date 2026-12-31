@@ -188,14 +188,16 @@ export function PayslipsPage() {
               Amount (₹)
             </label>
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               required
-              min="1"
-              step="0.01"
               placeholder={preview.isIntern ? 'e.g. 10000' : 'e.g. 30000'}
               className="input font-semibold"
               value={form.grossAmount}
-              onChange={(e) => setForm({ ...form, grossAmount: e.target.value })}
+              onChange={(e) => {
+                const cleaned = e.target.value.replace(/[^0-9.]/g, '');
+                setForm({ ...form, grossAmount: cleaned });
+              }}
             />
           </div>
           <div>

@@ -156,20 +156,14 @@ export function PayslipViewModal({ payslip, onClose }) {
           </div>
 
           {/* Net Pay Summary */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-sky-300 bg-sky-50 px-5 py-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-50 px-5 py-3.5">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-900">Net Pay Summary</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">Net Pay Summary</p>
               <p className="text-xs italic text-slate-600 mt-0.5">{numberToIndianWords(payslip.netPay)}</p>
             </div>
-            <div className="rounded-lg bg-sky-800 px-5 py-2 text-white text-xl font-extrabold shrink-0">
+            <div className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-slate-900 text-xl font-extrabold shrink-0">
               {formatInr(payslip.netPay)}
             </div>
-          </div>
-
-          {/* Signatures */}
-          <div className="grid grid-cols-2 gap-12 pt-10 text-center text-xs text-slate-600">
-            <div className="border-t border-slate-400 pt-2">Employer Signature</div>
-            <div className="border-t border-slate-400 pt-2">Employee Signature</div>
           </div>
         </div>
       </div>
@@ -179,9 +173,9 @@ export function PayslipViewModal({ payslip, onClose }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="flex border border-sky-100 rounded-md overflow-hidden">
-      <div className="w-32 shrink-0 bg-sky-800 px-2.5 py-1.5 font-semibold text-white">{label}</div>
-      <div className="flex-1 bg-sky-50/60 px-2.5 py-1.5 font-medium text-cryo-950 truncate">{value || '—'}</div>
+    <div className="flex items-center border-b border-slate-200 py-1.5 px-1">
+      <div className="w-32 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="flex-1 text-xs font-semibold text-slate-900 truncate">{value || '—'}</div>
     </div>
   );
 }
