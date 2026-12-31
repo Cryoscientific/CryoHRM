@@ -100,15 +100,22 @@ public class PayslipController {
 
         List<LeaveRequest> empLeaves = leaveRequestRepository.findByInternalEmployeeIdOrderByCreatedAtDesc(empId);
         Set<LocalDate> sickLeaveDates = new HashSet<>();
+        Set<LocalDate> wfhLeaveDates = new HashSet<>();
+        Set<LocalDate> odLeaveDates = new HashSet<>();
         for (LeaveRequest lr : empLeaves) {
-            if (lr.getLeaveType() == LeaveRequest.LeaveType.SICK
-                    && lr.getStatus() == LeaveRequest.Status.APPROVED
+            if (lr.getStatus() == LeaveRequest.Status.APPROVED
                     && lr.getStartDate() != null && lr.getEndDate() != null) {
                 LocalDate cur = lr.getStartDate().isBefore(start) ? start : lr.getStartDate();
                 LocalDate last = lr.getEndDate().isAfter(end) ? end : lr.getEndDate();
                 while (!cur.isAfter(last)) {
                     if (cur.getDayOfWeek() != DayOfWeek.SUNDAY && !CompanyHolidays.isHoliday(cur)) {
-                        sickLeaveDates.add(cur);
+                        if (lr.getLeaveType() == LeaveRequest.LeaveType.SICK) {
+                            sickLeaveDates.add(cur);
+                        } else if (lr.getLeaveType() == LeaveRequest.LeaveType.WFH) {
+                            wfhLeaveDates.add(cur);
+                        } else if (lr.getLeaveType() == LeaveRequest.LeaveType.OD) {
+                            odLeaveDates.add(cur);
+                        }
                     }
                     cur = cur.plusDays(1);
                 }
@@ -116,23 +123,71 @@ public class PayslipController {
         }
 
         int presentDays = 0;
+        int wfhDays = 0;
         int halfDays = 0;
         int absentDays = 0;
-        for (AttendanceDaily r : byDate.values()) {
-            LocalDate d = r.getDate();
-            if (d.getDayOfWeek() == DayOfWeek.SUNDAY || CompanyHolidays.isHoliday(d)) {
+        List<Map<String, Object>> days = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        for (int dayNum = 1; dayNum <= ym.lengthOfMonth(); dayNum++) {
+            LocalDate d = ym.atDay(dayNum);
+            AttendanceDaily r = byDate.get(d);
+            CompanyHolidays.Holiday holiday = CompanyHolidays.find(d);
+            boolean isSunday = d.getDayOfWeek() == DayOfWeek.SUNDAY;
+            boolean hasPunch = r != null && r.getFirstCheckIn() != null;
+
+            // Hide unpunched Sundays/holidays from the monthly view & calculations
+            if ((isSunday || holiday != null) && !hasPunch) {
                 continue;
             }
-            if (sickLeaveDates.contains(d)) {
-                continue; // Approved sick leave has no LOP deduction
-            }
-            if (r.getStatus() == AttendanceDaily.Status.PRESENT) {
+
+            String displayStatus;
+            String note = "";
+            if (sickLeaveDates.contains(d) && !hasPunch) {
+                displayStatus = "SICK_LEAVE";
+                note = "Approved Sick Leave (No Deduction)";
+            } else if (wfhLeaveDates.contains(d) && (r == null || r.getStatus() != AttendanceDaily.Status.PRESENT)) {
+                displayStatus = "WFH";
+                note = "Work From Home (Counted as Present)";
+                wfhDays++;
                 presentDays++;
-            } else if (r.getStatus() == AttendanceDaily.Status.HALF_DAY) {
-                halfDays++;
-            } else if (r.getStatus() == AttendanceDaily.Status.ABSENT) {
-                absentDays++;
+            } else if (odLeaveDates.contains(d) && (r == null || r.getStatus() != AttendanceDaily.Status.PRESENT)) {
+                displayStatus = "OD";
+                note = "On Duty (Counted as Present)";
+                presentDays++;
+            } else if (r != null) {
+                if (r.getStatus() == AttendanceDaily.Status.PRESENT) {
+                    displayStatus = "PRESENT";
+                    presentDays++;
+                    if (isSunday || holiday != null) {
+                        note = (holiday != null ? holiday.label() : "Sunday") + " (Comp-Off Earned)";
+                    }
+                } else if (r.getStatus() == AttendanceDaily.Status.HALF_DAY) {
+                    displayStatus = "HALF_DAY";
+                    halfDays++;
+                    note = "0.5 LOP equivalent";
+                } else if (r.getStatus() == AttendanceDaily.Status.ABSENT) {
+                    displayStatus = "ABSENT";
+                    absentDays++;
+                } else if (r.getStatus() == AttendanceDaily.Status.ON_LEAVE) {
+                    displayStatus = "ON_LEAVE";
+                } else {
+                    displayStatus = r.getStatus() != null ? r.getStatus().name() : "—";
+                }
+            } else if (!d.isAfter(today)) {
+                displayStatus = "—";
+            } else {
+                continue;
             }
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("date", d.toString());
+            row.put("status", displayStatus);
+            row.put("firstCheckIn", r != null ? r.getFirstCheckIn() : null);
+            row.put("lastCheckOut", r != null ? r.getLastCheckOut() : null);
+            row.put("totalWorkMinutes", r != null ? r.getTotalWorkMinutes() : 0L);
+            row.put("lateMinutes", r != null ? r.getLateMinutes() : 0L);
+            row.put("note", note);
+            days.add(row);
         }
 
         Map<String, Object> summary = LeavePolicy.computeSummary(emp, empLeaves, start);
@@ -162,11 +217,13 @@ public class PayslipController {
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("employeeId", empId);
+        res.put("employeeName", emp.getFullName());
         res.put("year", year);
         res.put("month", month);
         res.put("calendarDays", ym.lengthOfMonth());
         res.put("workingDays", workingDays);
         res.put("presentDays", presentDays);
+        res.put("wfhDays", wfhDays);
         res.put("halfDays", halfDays);
         res.put("absentDays", absentDays);
         res.put("sickLeaveDays", sickLeaveDates.size());
@@ -174,6 +231,7 @@ public class PayslipController {
         res.put("compOffAvailable", compOffAvailable);
         res.put("totalAbsentEquivalent", totalAbsentEquivalent);
         res.put("suggestedLopDays", suggestedLopDays);
+        res.put("days", days);
         return res;
     }
 

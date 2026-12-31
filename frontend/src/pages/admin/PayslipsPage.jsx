@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Receipt, Eye, Trash2, CalendarClock } from 'lucide-react';
 import { employeeApi, payslipApi } from '../../api/services';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
-import { PageLoader, EmptyState, Badge } from '../../components/Ui';
+import { Modal, PageLoader, EmptyState, Badge, formatDate, formatTime, formatMinutes } from '../../components/Ui';
 import { PayslipViewModal } from '../../components/PayslipViewModal';
 
 function formatInr(amount) {
@@ -73,7 +71,6 @@ function computePreview(grossRaw, isIntern, workingDaysRaw, lopDaysRaw) {
 }
 
 export function PayslipsPage() {
-  const { isAccounts } = useAuth();
   const now = new Date();
   const [employees, setEmployees] = useState([]);
   const [payslips, setPayslips] = useState([]);
@@ -82,6 +79,8 @@ export function PayslipsPage() {
   const [viewSlip, setViewSlip] = useState(null);
   const [attSummary, setAttSummary] = useState(null);
   const [loadingAtt, setLoadingAtt] = useState(false);
+  const [attModalData, setAttModalData] = useState(null);
+  const [loadingAttModal, setLoadingAttModal] = useState(false);
   const [form, setForm] = useState({
     employeeId: '',
     month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
@@ -205,15 +204,39 @@ export function PayslipsPage() {
     }
   }
 
+  async function openEmployeeMonthlyAttendance(employeeId, year, month) {
+    if (!employeeId || !year || !month) return;
+    if (attSummary && attSummary.employeeId === employeeId && attSummary.year === year && attSummary.month === month) {
+      setAttModalData(attSummary);
+      return;
+    }
+    setLoadingAttModal(true);
+    try {
+      const data = await payslipApi.previewAttendance(employeeId, year, month);
+      setAttModalData(data);
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not load monthly attendance.'), 'error');
+    } finally {
+      setLoadingAttModal(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className={`space-y-6 ${viewSlip ? 'no-print' : ''}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-cryo-950">Payslips</h1>
-        {selectedEmp && (
-          <Link to={isAccounts ? '/admin/attendance' : `/admin/employees/${encodeURIComponent(selectedEmp.employeeId)}`} className="btn-secondary">
-            <CalendarClock className="h-4 w-4" /> View Attendance
-          </Link>
+        {selectedEmp && form.month && (
+          <button
+            type="button"
+            onClick={() => {
+              const [yr, mo] = form.month.split('-').map(Number);
+              openEmployeeMonthlyAttendance(selectedEmp.employeeId, yr, mo);
+            }}
+            className="btn-secondary"
+          >
+            <CalendarClock className="h-4 w-4" /> View Monthly Attendance
+          </button>
         )}
       </div>
 
@@ -374,16 +397,24 @@ export function PayslipsPage() {
               <p className="font-bold text-slate-800 uppercase tracking-wide">
                 Attendance & Leave Summary ({form.month})
               </p>
-              <Link to={isAccounts ? '/admin/attendance' : `/admin/employees/${encodeURIComponent(form.employeeId)}`} className="font-semibold text-sky-700 hover:underline">
+              <button
+                type="button"
+                onClick={() => {
+                  const [yr, mo] = form.month.split('-').map(Number);
+                  openEmployeeMonthlyAttendance(form.employeeId, yr, mo);
+                }}
+                className="font-semibold text-sky-700 hover:underline"
+              >
                 Open Monthly Attendance →
-              </Link>
+              </button>
             </div>
             {loadingAtt ? (
               <p className="text-slate-500">Checking monthly attendance & leave balance...</p>
             ) : attSummary ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
                 <div><span className="text-slate-500 block">Working Days</span><strong className="text-slate-900">{attSummary.workingDays}</strong></div>
                 <div><span className="text-slate-500 block">Present</span><strong className="text-emerald-700">{attSummary.presentDays}</strong></div>
+                <div><span className="text-slate-500 block">WFH (Present)</span><strong className="text-cyan-700">{attSummary.wfhDays ?? 0}</strong></div>
                 <div><span className="text-slate-500 block">Half-Day (0.5)</span><strong className="text-amber-700">{attSummary.halfDays}</strong></div>
                 <div><span className="text-slate-500 block">Absent</span><strong className="text-rose-700">{attSummary.absentDays}</strong></div>
                 <div><span className="text-slate-500 block">Sick Leave</span><strong className="text-sky-700">{attSummary.sickLeaveDays}</strong></div>
@@ -499,9 +530,13 @@ export function PayslipsPage() {
                       <button type="button" onClick={() => setViewSlip(slip)} className="btn-secondary text-xs px-2.5 py-1.5">
                         <Eye className="h-3.5 w-3.5" /> PDF
                       </button>
-                      <Link to={isAccounts ? '/admin/attendance' : `/admin/employees/${encodeURIComponent(slip.employeeId)}`} className="btn-secondary text-xs px-2.5 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEmployeeMonthlyAttendance(slip.employeeId, slip.year, slip.month)}
+                        className="btn-secondary text-xs px-2.5 py-1.5"
+                      >
                         <CalendarClock className="h-3.5 w-3.5" /> Attendance
-                      </Link>
+                      </button>
                       <button type="button" onClick={() => handleDelete(slip)} className="rounded-xl p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700">
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -516,6 +551,72 @@ export function PayslipsPage() {
       </div>
 
       <PayslipViewModal payslip={viewSlip} onClose={() => setViewSlip(null)} />
+
+      <Modal
+        open={Boolean(attModalData || loadingAttModal)}
+        onClose={() => setAttModalData(null)}
+        title={attModalData ? `Monthly Attendance — ${attModalData.employeeName || attModalData.employeeId} (${String(attModalData.month).padStart(2, '0')}/${attModalData.year})` : 'Monthly Attendance'}
+        wide
+      >
+        {loadingAttModal ? (
+          <PageLoader />
+        ) : attModalData ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+              <div><span className="text-slate-500 block">Working Days</span><strong className="text-slate-900">{attModalData.workingDays}</strong></div>
+              <div><span className="text-slate-500 block">Present</span><strong className="text-emerald-700">{attModalData.presentDays}</strong></div>
+              <div><span className="text-slate-500 block">WFH (Present)</span><strong className="text-cyan-700">{attModalData.wfhDays ?? 0}</strong></div>
+              <div><span className="text-slate-500 block">Half-Day (0.5)</span><strong className="text-amber-700">{attModalData.halfDays}</strong></div>
+              <div><span className="text-slate-500 block">Absent</span><strong className="text-rose-700">{attModalData.absentDays}</strong></div>
+              <div><span className="text-slate-500 block">Sick Leave</span><strong className="text-sky-700">{attModalData.sickLeaveDays}</strong></div>
+              <div><span className="text-slate-500 block">Suggested LOP</span><strong className={attModalData.suggestedLopDays > 0 ? 'text-rose-700' : 'text-emerald-700'}>{attModalData.suggestedLopDays} day(s)</strong></div>
+            </div>
+            {(attModalData.days || []).length === 0 ? (
+              <p className="text-sm text-slate-500 py-6 text-center">No attendance entries found for this month.</p>
+            ) : (
+              <div className="overflow-x-auto max-h-[60vh] rounded-xl border border-sky-100">
+                <table className="min-w-full text-xs">
+                  <thead className="table-head sticky top-0">
+                    <tr>
+                      <th className="px-3.5 py-2.5">Date</th>
+                      <th className="px-3.5 py-2.5">Status</th>
+                      <th className="px-3.5 py-2.5">Login</th>
+                      <th className="px-3.5 py-2.5">Logout</th>
+                      <th className="px-3.5 py-2.5">Net Hours</th>
+                      <th className="px-3.5 py-2.5">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-sky-100/70">
+                    {attModalData.days.map((d) => {
+                      const tone = d.status === 'PRESENT' ? 'green'
+                        : d.status === 'WFH' ? 'cyan'
+                        : d.status === 'OD' ? 'cyan'
+                        : d.status === 'HALF_DAY' ? 'amber'
+                        : d.status === 'SICK_LEAVE' ? 'blue'
+                        : d.status === 'ABSENT' ? 'rose'
+                        : 'slate';
+                      const label = d.status === 'SICK_LEAVE' ? 'SICK LEAVE'
+                        : d.status === 'HALF_DAY' ? 'HALF DAY'
+                        : d.status === 'ON_LEAVE' ? 'LEAVE'
+                        : d.status;
+                      return (
+                        <tr key={d.date} className="hover:bg-sky-50/40">
+                          <td className="px-3.5 py-2 font-mono font-semibold text-slate-800 whitespace-nowrap">{formatDate(d.date)}</td>
+                          <td className="px-3.5 py-2 whitespace-nowrap"><Badge tone={tone}>{label}</Badge></td>
+                          <td className="px-3.5 py-2 whitespace-nowrap text-emerald-700 font-medium">{d.firstCheckIn ? formatTime(d.firstCheckIn) : '—'}</td>
+                          <td className="px-3.5 py-2 whitespace-nowrap text-sky-700 font-medium">{d.lastCheckOut ? formatTime(d.lastCheckOut) : '—'}</td>
+                          <td className="px-3.5 py-2 whitespace-nowrap font-semibold text-slate-800">{d.totalWorkMinutes ? formatMinutes(d.totalWorkMinutes) : '—'}</td>
+                          <td className="px-3.5 py-2 text-slate-500">{d.note || '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }
