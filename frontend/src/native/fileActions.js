@@ -27,10 +27,31 @@ export function downloadCsvFile(filename, rows) {
   return true;
 }
 
-export function printReportPage(jobName = 'CryoHRM_Attendance_Report') {
+export function printReportPage(jobName = 'CryoHRM_Attendance_Report', orientation = 'landscape') {
   if (typeof window !== 'undefined' && window.CryoNative?.printPage) {
     window.CryoNative.printPage(jobName);
     return;
   }
+
+  const styleId = 'cryo-print-orientation-override';
+  const prev = document.getElementById(styleId);
+  if (prev) prev.remove();
+
+  if (orientation === 'portrait') {
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.media = 'print';
+    style.textContent = '@page { size: A4 portrait; margin: 12mm; }';
+    document.head.appendChild(style);
+    const cleanup = () => {
+      style.remove();
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 3000);
+    return;
+  }
+
   window.print();
 }

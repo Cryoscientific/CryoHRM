@@ -63,7 +63,7 @@ export function PayslipViewModal({ payslip, onClose }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => printReportPage(`Payslip_${payslip.employeeId}_${payslip.year}_${payslip.month}`)}
+              onClick={() => printReportPage(`Payslip_${payslip.employeeId}_${payslip.year}_${payslip.month}`, 'portrait')}
               className="btn-primary text-xs"
             >
               <Printer className="h-3.5 w-3.5" /> Download PDF
@@ -74,113 +74,115 @@ export function PayslipViewModal({ payslip, onClose }) {
           </div>
         </div>
 
-        <div className="print-area space-y-5 text-slate-900">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-4 border-b-2 border-sky-700 pb-4">
-            <div className="flex items-start gap-3">
-              <img src="/cryo-logo.png" alt="CryoScientific Systems" className="h-14 w-auto object-contain" />
-              <div>
-                <h1 className="text-lg font-extrabold text-cryo-950 leading-tight">{COMPANY_NAME}</h1>
-                <p className="text-xs text-slate-600 max-w-sm mt-0.5">{COMPANY_ADDRESS}</p>
+        <div className="print-area payslip-print-area text-slate-900">
+          <div>
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-5">
+              <div className="flex items-start gap-3.5">
+                <img src="/cryo-logo.png" alt="CryoScientific Systems" className="h-14 sm:h-16 print:h-16 w-auto object-contain" />
+                <div>
+                  <h1 className="text-lg sm:text-xl print:text-xl font-extrabold text-slate-900 leading-tight">{COMPANY_NAME}</h1>
+                  <p className="text-xs text-slate-600 max-w-sm mt-1 leading-relaxed">{COMPANY_ADDRESS}</p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-xl sm:text-2xl print:text-2xl font-extrabold tracking-widest text-slate-800">PAYSLIP</p>
+                <p className="text-xs sm:text-sm print:text-sm font-semibold text-slate-600 mt-1">{payslip.payPeriodLabel}</p>
               </div>
             </div>
-            <div className="text-right shrink-0">
-              <p className="text-xl font-extrabold tracking-widest text-sky-800">PAYSLIP</p>
-              <p className="text-xs font-semibold text-slate-600 mt-0.5">{payslip.payPeriodLabel}</p>
+
+            {/* Employee Information Grid (NO ESI — only PF) */}
+            <div className="mt-7 print:mt-10 grid grid-cols-2 gap-x-8 gap-y-1 text-xs">
+              <InfoRow label="Emp ID" value={payslip.employeeId} />
+              <InfoRow label="PAN" value={payslip.panNumber || '—'} />
+              <InfoRow label="Employee Name" value={payslip.employeeName} />
+              <InfoRow label="UAN No." value={payslip.uanNumber || '—'} />
+              <InfoRow label="Designation" value={payslip.designation} />
+              <InfoRow label="PF Number" value={payslip.pfNumber || '—'} />
+              <InfoRow label="Department" value={payslip.departmentName} />
+              <InfoRow label="Bank Name" value={payslip.bankName || '—'} />
+              <InfoRow label="Date of Joining" value={formatDate(payslip.joiningDate)} />
+              <InfoRow label="Bank A/c No." value={payslip.bankAccountNumber || '—'} />
+              <InfoRow label="Location" value={payslip.workLocation || 'Chennai'} />
+              <InfoRow label="Pay Days" value={payslip.payDays != null ? Number(payslip.payDays).toFixed(1) : '—'} />
             </div>
-          </div>
 
-          {/* Employee Information Grid (NO ESI — only PF) */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
-            <InfoRow label="Emp ID" value={payslip.employeeId} />
-            <InfoRow label="PAN" value={payslip.panNumber || '—'} />
-            <InfoRow label="Employee Name" value={payslip.employeeName} />
-            <InfoRow label="UAN No." value={payslip.uanNumber || '—'} />
-            <InfoRow label="Designation" value={payslip.designation} />
-            <InfoRow label="PF Number" value={payslip.pfNumber || '—'} />
-            <InfoRow label="Department" value={payslip.departmentName} />
-            <InfoRow label="Bank Name" value={payslip.bankName || '—'} />
-            <InfoRow label="Date of Joining" value={formatDate(payslip.joiningDate)} />
-            <InfoRow label="Bank A/c No." value={payslip.bankAccountNumber || '—'} />
-            <InfoRow label="Location" value={payslip.workLocation || 'Chennai'} />
-            <InfoRow label="Pay Days" value={payslip.payDays != null ? Number(payslip.payDays).toFixed(1) : '—'} />
-          </div>
-
-          {/* Earnings (Left) & Deductions (Right) Side-by-Side Table */}
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="overflow-hidden rounded-xl border border-sky-200">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-sky-800 text-white">
-                    <th className="px-3 py-2 text-left font-semibold">EARNINGS</th>
-                    <th className="px-3 py-2 text-right font-semibold">AMOUNT (₹)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sky-100">
-                  {earningsRows.map((row) => (
-                    <tr key={row.label}>
-                      <td className="px-3 py-2 text-slate-700">{row.label}</td>
-                      <td className="px-3 py-2 text-right font-semibold">{formatInr(row.amount)}</td>
+            {/* Earnings (Left) & Deductions (Right) Side-by-Side Table */}
+            <div className="mt-9 print:mt-12 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-5">
+              <div className="overflow-hidden rounded-lg border border-slate-300">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-slate-800 text-white" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+                      <th className="px-3.5 py-2.5 text-left font-semibold tracking-wide">EARNINGS</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold tracking-wide">AMOUNT (₹)</th>
                     </tr>
-                  ))}
-                  <tr className="bg-sky-50 font-bold text-cryo-950">
-                    <td className="px-3 py-2">TOTAL EARNINGS</td>
-                    <td className="px-3 py-2 text-right">{formatInr(payslip.totalEarnings)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-sky-200">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-sky-800 text-white">
-                    <th className="px-3 py-2 text-left font-semibold">DEDUCTIONS</th>
-                    <th className="px-3 py-2 text-right font-semibold">AMOUNT (₹)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sky-100">
-                  {deductionRows.map((row) => (
-                    <tr key={row.label}>
-                      <td className="px-3 py-2 text-slate-700">{row.label}</td>
-                      <td className="px-3 py-2 text-right font-semibold">{formatInr(row.amount)}</td>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {earningsRows.map((row) => (
+                      <tr key={row.label}>
+                        <td className="px-3.5 py-2.5 text-slate-700">{row.label}</td>
+                        <td className="px-3.5 py-2.5 text-right font-semibold text-slate-900 tabular-nums">{formatInr(row.amount)}</td>
+                      </tr>
+                    ))}
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t border-slate-300" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+                      <td className="px-3.5 py-2.5">TOTAL EARNINGS</td>
+                      <td className="px-3.5 py-2.5 text-right tabular-nums">{formatInr(payslip.totalEarnings)}</td>
                     </tr>
-                  ))}
-                  <tr className="bg-sky-50 font-bold text-cryo-950">
-                    <td className="px-3 py-2">TOTAL DEDUCTIONS</td>
-                    <td className="px-3 py-2 text-right">{formatInr(payslip.totalDeductions)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  </tbody>
+                </table>
+              </div>
 
-          {/* Net Payable Amount (highlighted) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-sky-600 bg-sky-50 px-5 py-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-sky-900">Net Payable Amount</p>
-              <p className="text-xs italic text-slate-700 mt-0.5">{numberToIndianWords(payslip.netPay)}</p>
+              <div className="overflow-hidden rounded-lg border border-slate-300">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-slate-800 text-white" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+                      <th className="px-3.5 py-2.5 text-left font-semibold tracking-wide">DEDUCTIONS</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold tracking-wide">AMOUNT (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {deductionRows.map((row) => (
+                      <tr key={row.label}>
+                        <td className="px-3.5 py-2.5 text-slate-700">{row.label}</td>
+                        <td className="px-3.5 py-2.5 text-right font-semibold text-slate-900 tabular-nums">{formatInr(row.amount)}</td>
+                      </tr>
+                    ))}
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t border-slate-300" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+                      <td className="px-3.5 py-2.5">TOTAL DEDUCTIONS</td>
+                      <td className="px-3.5 py-2.5 text-right tabular-nums">{formatInr(payslip.totalDeductions)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div className="rounded-lg bg-sky-700 px-6 py-2.5 text-white text-2xl font-extrabold tracking-tight shrink-0 print:bg-sky-700 print:text-white" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
-              {formatInr(payslip.netPay)}
+
+            {/* Net Payable Amount (subtle, professional highlight) */}
+            <div className="mt-8 print:mt-12 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-50 px-5 py-4" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">Net Payable Amount</p>
+                <p className="text-xs italic text-slate-600 mt-1">{numberToIndianWords(payslip.netPay)}</p>
+              </div>
+              <div className="rounded-md bg-slate-800 px-5 py-2 text-white text-xl sm:text-2xl print:text-2xl font-bold tracking-tight shrink-0 tabular-nums" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+                {formatInr(payslip.netPay)}
+              </div>
             </div>
           </div>
 
           {/* Computer-Generated Note OR Authorized Signatory */}
-          {payslip.computerGenerated ? (
-            <div className="pt-8 text-center">
-              <p className="text-[11px] italic text-slate-500">
+          <div className="mt-12 print:mt-0 border-t border-slate-200 pt-5">
+            {payslip.computerGenerated ? (
+              <p className="text-center text-[11px] italic text-slate-500">
                 This is a computer-generated payslip and does not require a physical signature.
               </p>
-            </div>
-          ) : (
-            <div className="flex justify-end pt-14">
-              <div className="w-56 border-t border-slate-500 pt-2 text-center">
-                <p className="text-xs font-bold text-slate-800">Authorized Signatory</p>
-                <p className="text-[11px] text-slate-500">{COMPANY_NAME}</p>
+            ) : (
+              <div className="flex justify-end pt-10">
+                <div className="w-56 border-t border-slate-500 pt-2 text-center">
+                  <p className="text-xs font-bold text-slate-800">Authorized Signatory</p>
+                  <p className="text-[11px] text-slate-500">{COMPANY_NAME}</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -189,9 +191,9 @@ export function PayslipViewModal({ payslip, onClose }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="flex items-center border-b border-slate-200 py-1.5 px-1">
+    <div className="payslip-info-row flex items-center border-b border-slate-200 py-2 px-1">
       <div className="w-32 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="flex-1 text-xs font-semibold text-slate-900 truncate">{value || '—'}</div>
+      <div className="flex-1 text-xs print:text-[13px] font-semibold text-slate-900 truncate">{value || '—'}</div>
     </div>
   );
 }

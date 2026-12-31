@@ -126,6 +126,36 @@ html.android-app .android-toast-stack {
     size: A4 landscape;
     margin: 6mm;
   }
+  @page payslip {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  .payslip-print-area {
+    page: payslip;
+    width: 100% !important;
+    min-height: 268mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    padding: 4mm 2mm !important;
+  }
+  .payslip-print-area * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .payslip-print-area table {
+    font-size: 12px !important;
+  }
+  .payslip-print-area th,
+  .payslip-print-area td {
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+  }
+  .payslip-print-area .payslip-info-row {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
   html,
   body {
     background: #ffffff !important;
