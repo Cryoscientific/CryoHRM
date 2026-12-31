@@ -361,48 +361,65 @@ public class PayslipController {
 
             String lopRowHtml = saved.getLopDays() > 0
                     ? String.format(Locale.ROOT,
-                        "<tr><td style=\"padding:10px 14px;border-bottom:1px solid #e0f2fe;color:#334155;\">Loss of Pay (%s day%s)</td>" +
-                        "<td style=\"padding:10px 14px;border-bottom:1px solid #e0f2fe;text-align:right;color:#be123c;font-weight:600;\">- ₹%.2f</td></tr>",
+                        "<tr>" +
+                          "<td style=\"padding:11px 16px;border-bottom:1px solid #e0f2fe;font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#334155;\">Loss of Pay (%s day%s)</td>" +
+                          "<td align=\"right\" style=\"padding:11px 16px;border-bottom:1px solid #e0f2fe;font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#be123c;font-weight:600;\">- &#8377;%,.2f</td>" +
+                        "</tr>",
                         saved.getLopDays(), saved.getLopDays() == 1.0 ? "" : "s", saved.getLopDeduction())
                     : "";
 
             String htmlBody = String.format(Locale.ROOT,
-                    "<div style=\"font-family:Inter,Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#0f172a;background:#ffffff;border:1px solid #bae6fd;border-radius:10px;overflow:hidden;\">" +
-                      "<div style=\"background:#0369a1;color:#ffffff;padding:16px 20px;\">" +
-                        "<div style=\"font-size:16px;font-weight:700;\">CryoScientific Systems Pvt. Ltd.</div>" +
-                        "<div style=\"font-size:12px;opacity:0.9;margin-top:2px;\">Payslip Generated — %s</div>" +
-                      "</div>" +
-                      "<div style=\"padding:20px;\">" +
-                        "<p style=\"margin:0 0 12px;font-size:14px;\">Dear <strong>%s</strong>,</p>" +
-                        "<p style=\"margin:0 0 16px;font-size:13px;color:#334155;\">Your payslip for <strong>%s</strong> (ID: <strong>%s</strong> · Working Days: <strong>%d</strong>) is now ready.</p>" +
-                        "<table style=\"width:100%%;border-collapse:collapse;border:1px solid #bae6fd;font-size:13px;\">" +
-                          "<thead>" +
-                            "<tr style=\"background:#0284c7;color:#ffffff;\">" +
-                              "<th style=\"padding:10px 14px;text-align:left;font-weight:600;\">Content</th>" +
-                              "<th style=\"padding:10px 14px;text-align:right;font-weight:600;\">Amount</th>" +
-                            "</tr>" +
-                          "</thead>" +
-                          "<tbody>" +
-                            "<tr><td style=\"padding:10px 14px;border-bottom:1px solid #e0f2fe;color:#334155;\">Full Salary</td>" +
-                            "<td style=\"padding:10px 14px;border-bottom:1px solid #e0f2fe;text-align:right;font-weight:600;color:#0f172a;\">₹%.2f</td></tr>" +
-                            "%s" +
-                            "<tr><td style=\"padding:10px 14px;border-bottom:1px solid #e0f2fe;color:#334155;\">Deductions</td>" +
-                            "<td style=\"padding:10px 14px;border-bottom:1px solid #e0f2fe;text-align:right;color:#be123c;font-weight:600;\">- ₹%.2f</td></tr>" +
-                            "<tr style=\"background:#f0f9ff;\"><td style=\"padding:12px 14px;font-weight:700;color:#0c4a6e;\">Net Payable Amount</td>" +
-                            "<td style=\"padding:12px 14px;text-align:right;font-weight:700;color:#0c4a6e;font-size:15px;\">₹%.2f</td></tr>" +
-                          "</tbody>" +
-                        "</table>" +
-                        "<p style=\"margin:18px 0 0;font-size:13px;\">" +
-                          "<a href=\"https://cryohr.com/employee/payslips\" style=\"display:inline-block;background:#0369a1;color:#ffffff;text-decoration:none;padding:9px 16px;border-radius:6px;font-weight:600;\">View &amp; Download Payslip PDF</a>" +
-                        "</p>" +
-                        "<p style=\"margin:16px 0 0;font-size:12px;color:#64748b;\">For any payroll queries, please reply to %s.</p>" +
-                      "</div>" +
-                      "<div style=\"border-top:1px solid #e0f2fe;background:#f8fafc;padding:10px 20px;font-size:11px;color:#64748b;\">" +
-                        "CryoHRM · CryoScientific Systems Pvt. Ltd. · https://cryohr.com" +
-                      "</div>" +
-                    "</div>",
+                    "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>" +
+                    "<body style=\"margin:0;padding:0;background-color:#f0f9ff;font-family:Segoe UI,Arial,sans-serif;\">" +
+                      "<table role=\"presentation\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f0f9ff;\">" +
+                        "<tr><td align=\"center\" style=\"padding:28px 16px;\">" +
+                          "<table role=\"presentation\" width=\"580\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:580px;max-width:100%%;background-color:#ffffff;border:1px solid #bae6fd;border-radius:12px;border-collapse:separate;overflow:hidden;\">" +
+                            "<tr><td bgcolor=\"#0369a1\" style=\"background-color:#0369a1;padding:20px 26px;border-radius:12px 12px 0 0;\">" +
+                              "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:18px;font-weight:700;color:#ffffff;margin:0;\">CryoScientific Systems Pvt. Ltd.</div>" +
+                              "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#e0f2fe;margin-top:4px;\">Payslip Generated &mdash; %s</div>" +
+                            "</td></tr>" +
+                            "<tr><td style=\"padding:24px 26px 8px 26px;font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.5;\">" +
+                              "<p style=\"margin:0 0 10px 0;\">Dear <strong>%s</strong>,</p>" +
+                              "<p style=\"margin:0 0 18px 0;font-size:13px;color:#334155;\">Your payslip for <strong>%s</strong> (Employee ID: <strong>%s</strong> &middot; Working Days: <strong>%d</strong>) is now ready.</p>" +
+                            "</td></tr>" +
+                            "<tr><td style=\"padding:0 26px 20px 26px;\">" +
+                              "<table role=\"presentation\" width=\"100%%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%%;border:1px solid #bae6fd;border-radius:8px;border-collapse:separate;overflow:hidden;\">" +
+                                "<tr>" +
+                                  "<th align=\"left\" bgcolor=\"#0284c7\" style=\"background-color:#0284c7;padding:11px 16px;font-family:Segoe UI,Arial,sans-serif;font-size:13px;font-weight:600;color:#ffffff;border-radius:8px 0 0 0;\">Content</th>" +
+                                  "<th align=\"right\" bgcolor=\"#0284c7\" style=\"background-color:#0284c7;padding:11px 16px;font-family:Segoe UI,Arial,sans-serif;font-size:13px;font-weight:600;color:#ffffff;border-radius:0 8px 0 0;\">Amount</th>" +
+                                "</tr>" +
+                                "<tr>" +
+                                  "<td style=\"padding:11px 16px;border-bottom:1px solid #e0f2fe;font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#334155;\">Full Salary</td>" +
+                                  "<td align=\"right\" style=\"padding:11px 16px;border-bottom:1px solid #e0f2fe;font-family:Segoe UI,Arial,sans-serif;font-size:13px;font-weight:600;color:#0f172a;\">&#8377;%,.2f</td>" +
+                                "</tr>" +
+                                "%s" +
+                                "<tr>" +
+                                  "<td style=\"padding:11px 16px;border-bottom:1px solid #e0f2fe;font-family:Segoe UI,Arial,sans-serif;font-size:13px;color:#334155;\">Deductions</td>" +
+                                  "<td align=\"right\" style=\"padding:11px 16px;border-bottom:1px solid #e0f2fe;font-family:Segoe UI,Arial,sans-serif;font-size:13px;font-weight:600;color:#be123c;\">- &#8377;%,.2f</td>" +
+                                "</tr>" +
+                                "<tr>" +
+                                  "<td bgcolor=\"#f0f9ff\" style=\"background-color:#f0f9ff;padding:13px 16px;font-family:Segoe UI,Arial,sans-serif;font-size:14px;font-weight:700;color:#0c4a6e;border-radius:0 0 0 8px;\">Net Payable Amount</td>" +
+                                  "<td align=\"right\" bgcolor=\"#f0f9ff\" style=\"background-color:#f0f9ff;padding:13px 16px;font-family:Segoe UI,Arial,sans-serif;font-size:16px;font-weight:700;color:#0c4a6e;border-radius:0 0 8px 0;\">&#8377;%,.2f</td>" +
+                                "</tr>" +
+                              "</table>" +
+                            "</td></tr>" +
+                            "<tr><td style=\"padding:4px 26px 24px 26px;\">" +
+                              "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>" +
+                                "<td bgcolor=\"#0369a1\" style=\"background-color:#0369a1;border-radius:8px;padding:11px 20px;\">" +
+                                  "<a href=\"https://cryohr.com/employee/payslips\" style=\"font-family:Segoe UI,Arial,sans-serif;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;display:inline-block;\">View &amp; Download Payslip PDF</a>" +
+                                "</td>" +
+                              "</tr></table>" +
+                              "<p style=\"margin:16px 0 0 0;font-family:Segoe UI,Arial,sans-serif;font-size:12px;color:#64748b;\">For any payroll queries, please reply to <a href=\"mailto:%s\" style=\"color:#0284c7;text-decoration:none;\">%s</a>.</p>" +
+                            "</td></tr>" +
+                            "<tr><td bgcolor=\"#f8fafc\" style=\"background-color:#f8fafc;border-top:1px solid #e0f2fe;padding:12px 26px;font-family:Segoe UI,Arial,sans-serif;font-size:11px;color:#64748b;border-radius:0 0 12px 12px;\">" +
+                              "CryoHRM &middot; CryoScientific Systems Pvt. Ltd. &middot; <a href=\"https://cryohr.com\" style=\"color:#0284c7;text-decoration:none;\">https://cryohr.com</a>" +
+                            "</td></tr>" +
+                          "</table>" +
+                        "</td></tr>" +
+                      "</table>" +
+                    "</body></html>",
                     payPeriodLabel, emp.getFullName(), payPeriodLabel, empId, saved.getWorkingDays(),
-                    saved.getGrossAmount(), lopRowHtml, saved.getTotalDeductions(), saved.getNetPay(), replyTo);
+                    saved.getGrossAmount(), lopRowHtml, saved.getTotalDeductions(), saved.getNetPay(), replyTo, replyTo);
 
             emailNotificationService.sendHtmlAsyncFrom(
                     replyTo,
