@@ -52,6 +52,8 @@ public record EmployeeRequest(
         // Optional payroll / statutory details
         LocalDate dateOfBirth,
         String panNumber,
-        String uanNumber
+        String uanNumber,
+        String pfNumber,
+        String workLocation
 ) {
 }

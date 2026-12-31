@@ -36,6 +36,11 @@ public class Payslip {
     private LocalDate dateOfBirth;
     private String panNumber;
     private String uanNumber;
+    private String pfNumber;
+    private String workLocation;
+    private Double payDays;
+    @Builder.Default
+    private boolean computerGenerated = true;
     private String bankName;
     private String bankAccountNumber;
     private String bankIfscCode;

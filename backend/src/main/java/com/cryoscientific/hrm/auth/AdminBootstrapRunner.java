@@ -122,7 +122,27 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         }
         String cleanUsername = accountsUsername.trim().toLowerCase(Locale.ROOT);
         String cleanEmail = accountsEmail.trim().toLowerCase(Locale.ROOT);
-        if (userRepository.existsByUsername(cleanUsername) || userRepository.existsByEmail(cleanEmail)) {
+        var existingOpt = userRepository.findByUsername(cleanUsername)
+                .or(() -> userRepository.findByEmail(cleanEmail));
+        if (existingOpt.isPresent()) {
+            User existing = existingOpt.get();
+            boolean changed = false;
+            if (!existing.isActive()) {
+                existing.setActive(true);
+                changed = true;
+            }
+            if (existing.getRole() != Role.ACCOUNTS) {
+                existing.setRole(Role.ACCOUNTS);
+                changed = true;
+            }
+            if (!accountsPassword.isBlank() && !passwordEncoder.matches(accountsPassword, existing.getPasswordHash())) {
+                existing.setPasswordHash(passwordEncoder.encode(accountsPassword));
+                changed = true;
+            }
+            if (changed) {
+                userRepository.save(existing);
+                log.info("Synced ACCOUNTS account '{}' ({}) with configured password.", existing.getUsername(), existing.getEmail());
+            }
             return;
         }
 

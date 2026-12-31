@@ -90,20 +90,20 @@ export function PayslipViewModal({ payslip, onClose }) {
             </div>
           </div>
 
-          {/* Employee Information Grid */}
+          {/* Employee Information Grid (NO ESI — only PF) */}
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+            <InfoRow label="Emp ID" value={payslip.employeeId} />
+            <InfoRow label="PAN" value={payslip.panNumber || '—'} />
             <InfoRow label="Employee Name" value={payslip.employeeName} />
-            <InfoRow label="Employee ID" value={payslip.employeeId} />
+            <InfoRow label="UAN No." value={payslip.uanNumber || '—'} />
             <InfoRow label="Designation" value={payslip.designation} />
+            <InfoRow label="PF Number" value={payslip.pfNumber || '—'} />
             <InfoRow label="Department" value={payslip.departmentName} />
-            <InfoRow label="Date of Joining" value={formatDate(payslip.joiningDate)} />
-            <InfoRow label="Date of Birth" value={formatDate(payslip.dateOfBirth)} />
-            <InfoRow label="PAN Number" value={payslip.panNumber || '—'} />
-            <InfoRow label="UAN Number" value={payslip.uanNumber || '—'} />
             <InfoRow label="Bank Name" value={payslip.bankName || '—'} />
-            <InfoRow label="Account No." value={payslip.bankAccountNumber || '—'} />
-            <InfoRow label="IFSC Code" value={payslip.bankIfscCode || '—'} />
-            <InfoRow label="Pay Period" value={payslip.payPeriodLabel} />
+            <InfoRow label="Date of Joining" value={formatDate(payslip.joiningDate)} />
+            <InfoRow label="Bank A/c No." value={payslip.bankAccountNumber || '—'} />
+            <InfoRow label="Location" value={payslip.workLocation || 'Chennai'} />
+            <InfoRow label="Pay Days" value={payslip.payDays != null ? Number(payslip.payDays).toFixed(1) : '—'} />
           </div>
 
           {/* Earnings (Left) & Deductions (Right) Side-by-Side Table */}
@@ -166,13 +166,21 @@ export function PayslipViewModal({ payslip, onClose }) {
             </div>
           </div>
 
-          {/* Single Formal Signature */}
-          <div className="flex justify-end pt-14">
-            <div className="w-56 border-t border-slate-500 pt-2 text-center">
-              <p className="text-xs font-bold text-slate-800">Authorized Signatory</p>
-              <p className="text-[11px] text-slate-500">{COMPANY_NAME}</p>
+          {/* Computer-Generated Note OR Authorized Signatory */}
+          {payslip.computerGenerated ? (
+            <div className="pt-8 text-center">
+              <p className="text-[11px] italic text-slate-500">
+                This is a computer-generated payslip and does not require a physical signature.
+              </p>
             </div>
-          </div>
+          ) : (
+            <div className="flex justify-end pt-14">
+              <div className="w-56 border-t border-slate-500 pt-2 text-center">
+                <p className="text-xs font-bold text-slate-800">Authorized Signatory</p>
+                <p className="text-[11px] text-slate-500">{COMPANY_NAME}</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

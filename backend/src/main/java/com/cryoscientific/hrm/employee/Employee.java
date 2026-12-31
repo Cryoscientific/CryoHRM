@@ -54,6 +54,8 @@ public class Employee {
     private LocalDate dateOfBirth;
     private String panNumber;
     private String uanNumber;
+    private String pfNumber;
+    private String workLocation;
 
     private EmploymentType employmentType;
 

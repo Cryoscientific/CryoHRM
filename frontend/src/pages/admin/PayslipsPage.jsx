@@ -69,6 +69,10 @@ export function PayslipsPage() {
     dateOfBirth: '',
     panNumber: '',
     uanNumber: '',
+    pfNumber: '',
+    workLocation: 'Chennai',
+    payDays: String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()),
+    computerGenerated: true,
   });
   const { showToast } = useToast();
 
@@ -100,6 +104,8 @@ export function PayslipsPage() {
       dateOfBirth: emp?.dateOfBirth || '',
       panNumber: emp?.panNumber || '',
       uanNumber: emp?.uanNumber || '',
+      pfNumber: emp?.pfNumber || '',
+      workLocation: emp?.workLocation || 'Chennai',
     }));
   }
 
@@ -120,6 +126,10 @@ export function PayslipsPage() {
         dateOfBirth: form.dateOfBirth || null,
         panNumber: form.panNumber.trim() || null,
         uanNumber: form.uanNumber.trim() || null,
+        pfNumber: form.pfNumber.trim() || null,
+        workLocation: form.workLocation.trim() || 'Chennai',
+        payDays: form.payDays ? Number(form.payDays) : null,
+        computerGenerated: Boolean(form.computerGenerated),
       });
       showToast('Payslip generated.', 'success');
       setViewSlip(created);
@@ -230,7 +240,48 @@ export function PayslipsPage() {
               onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">PF Number</label>
+            <input
+              type="text"
+              className="input uppercase font-mono"
+              placeholder="e.g. TN/MAS/49314/13318"
+              value={form.pfNumber}
+              onChange={(e) => setForm({ ...form, pfNumber: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Location</label>
+            <input
+              type="text"
+              className="input"
+              placeholder="Chennai"
+              value={form.workLocation}
+              onChange={(e) => setForm({ ...form, workLocation: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Pay Days</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              className="input"
+              placeholder="e.g. 30.0"
+              value={form.payDays}
+              onChange={(e) => setForm({ ...form, payDays: e.target.value.replace(/[^0-9.]/g, '') })}
+            />
+          </div>
         </div>
+
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border-sky-300 text-sky-700 focus:ring-sky-400"
+            checked={form.computerGenerated}
+            onChange={(e) => setForm({ ...form, computerGenerated: e.target.checked })}
+          />
+          Computer-generated payslip (no physical signature required)
+        </label>
 
         {/* Live Salary Breakdown Preview */}
         {Number(form.grossAmount) > 0 && (

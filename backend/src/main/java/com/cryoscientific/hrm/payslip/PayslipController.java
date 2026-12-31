@@ -44,7 +44,11 @@ public class PayslipController {
             @NotNull @DecimalMin("0.01") Double grossAmount,
             LocalDate dateOfBirth,
             String panNumber,
-            String uanNumber
+            String uanNumber,
+            String pfNumber,
+            String workLocation,
+            Double payDays,
+            Boolean computerGenerated
     ) {}
 
     @PostMapping("/api/payslips")
@@ -66,6 +70,14 @@ public class PayslipController {
         }
         if (req.uanNumber() != null && !req.uanNumber().isBlank()) {
             emp.setUanNumber(req.uanNumber().trim());
+            empChanged = true;
+        }
+        if (req.pfNumber() != null && !req.pfNumber().isBlank()) {
+            emp.setPfNumber(req.pfNumber().trim().toUpperCase(Locale.ROOT));
+            empChanged = true;
+        }
+        if (req.workLocation() != null && !req.workLocation().isBlank()) {
+            emp.setWorkLocation(req.workLocation().trim());
             empChanged = true;
         }
         if (empChanged) {
@@ -104,6 +116,11 @@ public class PayslipController {
         slip.setDateOfBirth(emp.getDateOfBirth());
         slip.setPanNumber(emp.getPanNumber());
         slip.setUanNumber(emp.getUanNumber());
+        slip.setPfNumber(emp.getPfNumber());
+        slip.setWorkLocation(emp.getWorkLocation() != null && !emp.getWorkLocation().isBlank() ? emp.getWorkLocation() : "Chennai");
+        double defaultDays = java.time.YearMonth.of(req.year(), req.month()).lengthOfMonth();
+        slip.setPayDays(req.payDays() != null ? req.payDays() : defaultDays);
+        slip.setComputerGenerated(req.computerGenerated() == null || req.computerGenerated());
         if (emp.getBankDetails() != null) {
             slip.setBankName(emp.getBankDetails().getBankName());
             slip.setBankAccountNumber(emp.getBankDetails().getAccountNumber());

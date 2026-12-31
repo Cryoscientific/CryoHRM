@@ -23,6 +23,8 @@ public record EmployeeResponse(
         LocalDate dateOfBirth,
         String panNumber,
         String uanNumber,
+        String pfNumber,
+        String workLocation,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -47,6 +49,8 @@ public record EmployeeResponse(
                 emp.getDateOfBirth(),
                 emp.getPanNumber(),
                 emp.getUanNumber(),
+                emp.getPfNumber(),
+                emp.getWorkLocation(),
                 emp.getCreatedAt(),
                 emp.getUpdatedAt()
         );
