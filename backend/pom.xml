@@ -78,6 +78,12 @@
 			<version>9.4.3</version>
 		</dependency>
 
+		<!-- Email Notifications via Gmail SMTP (safe no-op until MAIL_PASSWORD is configured) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- Testing (JUnit 5 + Spring Test) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -23,6 +23,7 @@ public class NotificationController {
     private final DeviceTokenRepository deviceTokenRepository;
     private final EmployeeRepository employeeRepository;
     private final PushNotificationService pushNotificationService;
+    private final EmailNotificationService emailNotificationService;
 
     public record RegisterTokenRequest(
             @NotBlank String token,
@@ -81,6 +82,9 @@ public class NotificationController {
         res.put("firebaseConfigured", pushNotificationService.isEnabled());
         res.put("registeredDevices", deviceTokenRepository.count());
         res.put("lastError", pushNotificationService.getLastError());
+        res.put("emailConfigured", emailNotificationService.isEnabled());
+        res.put("emailSender", emailNotificationService.getFromAddress());
+        res.put("emailLastError", emailNotificationService.getLastError());
         return res;
     }
 

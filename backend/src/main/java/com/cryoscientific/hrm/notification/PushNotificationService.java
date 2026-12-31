@@ -42,6 +42,15 @@ public class PushNotificationService {
     private final DeviceTokenRepository deviceTokenRepository;
     private final DepartmentRepository departmentRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmailNotificationService emailNotificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cryoscientific.hrm.employee.EmployeeRepository employeeRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cryoscientific.hrm.auth.UserRepository userRepository;
+
     // Deduplicates late-login / timeout push alerts per employee per calendar date
     private final java.util.concurrent.ConcurrentHashMap<String, Boolean> lateAlertsSent = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -150,6 +159,7 @@ public class PushNotificationService {
         String title = "New " + lr.getLeaveType() + " Request";
         String body = rolePrefix + name + " requested " + lr.getLeaveType() + " (" + durLabel + ").";
         sendAsync(tokens, title, body, "/admin/leaves", Map.of("type", "LEAVE_APPLIED", "requestId", String.valueOf(lr.getId())));
+        sendEmailAsync(approverEmailsFor(requester, !requesterIsTeamLead), title, body);
     }
 
     /**
@@ -247,6 +257,7 @@ public class PushNotificationService {
         }
         String route = requesterIsTeamLead ? "/admin/my-leaves" : "/employee/leaves";
         sendAsync(tokens, title, body.toString(), route, Map.of("type", "LEAVE_DECISION", "status", lr.getStatus().name()));
+        sendEmailAsync(employeeEmailsFor(lr.getInternalEmployeeId()), title, body.toString());
     }
 
     /**
@@ -377,6 +388,52 @@ public class PushNotificationService {
                 "/employee/attendance",
                 Map.of("type", "ATTENDANCE_RAISE_DECISION", "status", req.getStatus().name())
         );
+        sendEmailAsync(
+                employeeEmailsFor(req.getInternalEmployeeId()),
+                "Attendance Request " + decision,
+                "Your attendance request for " + req.getDate() + " was " + decision.toLowerCase(Locale.ROOT) + "."
+        );
+    }
+
+    private void sendEmailAsync(Collection<String> emails, String subject, String body) {
+        if (emailNotificationService != null && emails != null && !emails.isEmpty()) {
+            emailNotificationService.sendAsync(emails, subject, body);
+        }
+    }
+
+    private Set<String> employeeEmailsFor(String employeeId) {
+        Set<String> emails = new LinkedHashSet<>();
+        if (employeeRepository != null && employeeId != null && !employeeId.isBlank()) {
+            employeeRepository.findByEmployeeId(employeeId)
+                    .map(Employee::getEmail)
+                    .filter(e -> e != null && !e.isBlank())
+                    .ifPresent(emails::add);
+        }
+        return emails;
+    }
+
+    private Set<String> approverEmailsFor(Employee requester, boolean includeTeamLead) {
+        Set<String> emails = new LinkedHashSet<>();
+        if (userRepository != null) {
+            userRepository.findAll().stream()
+                    .filter(u -> u.getRole() == Role.HR_ADMIN || u.getRole() == Role.MANAGER)
+                    .map(com.cryoscientific.hrm.auth.User::getEmail)
+                    .filter(e -> e != null && !e.isBlank())
+                    .forEach(emails::add);
+        }
+        if (requester != null && employeeRepository != null) {
+            if (requester.getDepartmentId() != null && !requester.getDepartmentId().isBlank()) {
+                departmentRepository.findById(requester.getDepartmentId()).ifPresent(dept -> {
+                    if (dept.getManagerEmployeeId() != null && !dept.getManagerEmployeeId().isBlank()) {
+                        emails.addAll(employeeEmailsFor(dept.getManagerEmployeeId()));
+                    }
+                    if (includeTeamLead && dept.getHeadEmployeeId() != null && !dept.getHeadEmployeeId().isBlank()) {
+                        emails.addAll(employeeEmailsFor(dept.getHeadEmployeeId()));
+                    }
+                });
+            }
+        }
+        return emails;
     }
 
     private Set<String> approverTokensFor(Employee requester, boolean includeTeamLead) {
