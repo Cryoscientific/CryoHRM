@@ -191,7 +191,17 @@ export function PayslipsPage() {
               required
               className="input"
               value={form.month}
-              onChange={(e) => setForm({ ...form, month: e.target.value })}
+              onChange={(e) => {
+                const nextMonth = e.target.value;
+                let nextPayDays = form.payDays;
+                if (nextMonth && nextMonth.includes('-')) {
+                  const [yr, mo] = nextMonth.split('-').map(Number);
+                  if (yr && mo) {
+                    nextPayDays = String(new Date(yr, mo, 0).getDate());
+                  }
+                }
+                setForm({ ...form, month: nextMonth, payDays: nextPayDays });
+              }}
             />
           </div>
           <div>
