@@ -155,7 +155,7 @@ public class DepartmentService {
      * - Optional.of(deptIds) for DEPARTMENT_HEAD (scoped strictly to the departments they lead).
      */
     public Optional<Set<String>> resolveScopedDepartmentIds(UserPrincipal actor) {
-        if (actor == null || actor.role() == Role.HR_ADMIN) {
+        if (actor == null || actor.role() == Role.HR_ADMIN || actor.role() == Role.ACCOUNTS) {
             return Optional.empty();
         }
         if (actor.role() == Role.MANAGER) {

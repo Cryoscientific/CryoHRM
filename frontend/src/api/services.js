@@ -108,6 +108,14 @@ export const reportApi = {
     api.get('/reports/monthly-matrix', { params }).then((r) => r.data),
 };
 
+export const payslipApi = {
+  generate: (payload) => api.post('/payslips', payload).then((r) => r.data),
+  list: (params) => api.get('/payslips', { params }).then((r) => r.data),
+  get: (id) => api.get(`/payslips/${id}`).then((r) => r.data),
+  remove: (id) => api.delete(`/payslips/${id}`),
+  myList: () => api.get('/me/payslips').then((r) => r.data),
+};
+
 export const notificationApi = {
   registerToken: (token, platform = 'android') =>
     api.post('/me/push-token', { token, platform }).then((r) => r.data),

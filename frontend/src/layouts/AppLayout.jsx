@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Building2, Clock, CalendarDays, CalendarPlus,
-  Terminal, Fingerprint, UserCircle2, LogOut, KeyRound, Menu, X, Snowflake,
+  Terminal, Fingerprint, UserCircle2, LogOut, KeyRound, Menu, X, Snowflake, Receipt,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -19,6 +19,7 @@ const HR_ADMIN_NAV = [
   { to: '/admin/attendance', label: 'Attendance', icon: Clock },
   { to: '/admin/attendance-requests', label: 'Attendance Requests', icon: CalendarPlus },
   { to: '/admin/leaves', label: 'Leave Requests', icon: CalendarDays },
+  { to: '/admin/payslips', label: 'Payslips', icon: Receipt },
   { to: '/admin/holidays', label: 'Holidays', icon: CalendarPlus },
   { to: '/admin/biometric', label: 'Terminals & Users', icon: Fingerprint },
   { to: '/admin/machine-logs', label: 'Machine Logs', icon: Terminal },
@@ -31,6 +32,13 @@ const MANAGER_VIEW_NAV = [
   { to: '/admin/attendance', label: 'Attendance', icon: Clock },
   { to: '/admin/attendance-requests', label: 'Attendance Requests', icon: CalendarPlus },
   { to: '/admin/leaves', label: 'Leave Requests', icon: CalendarDays },
+  { to: '/admin/payslips', label: 'Payslips', icon: Receipt },
+  { to: '/admin/holidays', label: 'Holidays', icon: CalendarPlus },
+];
+
+const ACCOUNTS_NAV = [
+  { to: '/admin/payslips', label: 'Payslips', icon: Receipt },
+  { to: '/admin/employees', label: 'Employees', icon: Users },
   { to: '/admin/holidays', label: 'Holidays', icon: CalendarPlus },
 ];
 
@@ -50,6 +58,7 @@ const EMP_NAV = [
   { to: '/employee/profile', label: 'My Profile', icon: UserCircle2 },
   { to: '/employee/attendance', label: 'My Attendance', icon: Clock },
   { to: '/employee/leaves', label: 'My Leaves', icon: CalendarDays },
+  { to: '/employee/payslips', label: 'My Payslips', icon: Receipt },
   { to: '/employee/holidays', label: 'Holidays', icon: CalendarPlus },
   { to: '/employee/password', label: 'Change Password', icon: KeyRound },
 ];
@@ -78,10 +87,10 @@ const EMP_BOTTOM_NAV = [
 ];
 
 export function AppLayout({ variant }) {
-  const { user, logout, isHrAdmin, isManager, isDeptHead } = useAuth();
+  const { user, logout, isHrAdmin, isManager, isAccounts, isDeptHead } = useAuth();
   const isAdmin = variant === 'admin';
   const isAndroidApp = isNativeAndroid();
-  const nav = !isAdmin ? EMP_NAV : isHrAdmin ? HR_ADMIN_NAV : isDeptHead ? DEPT_HEAD_NAV : MANAGER_VIEW_NAV;
+  const nav = !isAdmin ? EMP_NAV : isHrAdmin ? HR_ADMIN_NAV : isAccounts ? ACCOUNTS_NAV : isDeptHead ? DEPT_HEAD_NAV : MANAGER_VIEW_NAV;
   const bottomNav = !isAdmin ? EMP_BOTTOM_NAV : isManager ? MANAGER_BOTTOM_NAV : DEPT_HEAD_BOTTOM_NAV;
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);

@@ -75,6 +75,9 @@ public class EmployeeService {
                 .departmentId((request.departmentId() == null || request.departmentId().isBlank()) ? null : request.departmentId())
                 .designation((request.designation() == null || request.designation().isBlank()) ? "Staff" : request.designation().trim())
                 .joiningDate(request.joiningDate() != null ? request.joiningDate() : java.time.LocalDate.now())
+                .dateOfBirth(request.dateOfBirth())
+                .panNumber(request.panNumber() != null && !request.panNumber().isBlank() ? request.panNumber().trim().toUpperCase(Locale.ROOT) : null)
+                .uanNumber(request.uanNumber() != null && !request.uanNumber().isBlank() ? request.uanNumber().trim() : null)
                 .employmentType(request.employmentType() != null ? request.employmentType() : EmploymentType.FULL_TIME)
                 .reportingManagerId(managerEmpId)
                 .employmentStatus(request.employmentStatus() != null
@@ -176,6 +179,15 @@ public class EmployeeService {
         }
         if (request.joiningDate() != null) {
             existing.setJoiningDate(request.joiningDate());
+        }
+        if (request.dateOfBirth() != null) {
+            existing.setDateOfBirth(request.dateOfBirth());
+        }
+        if (request.panNumber() != null) {
+            existing.setPanNumber(request.panNumber().isBlank() ? null : request.panNumber().trim().toUpperCase(Locale.ROOT));
+        }
+        if (request.uanNumber() != null) {
+            existing.setUanNumber(request.uanNumber().isBlank() ? null : request.uanNumber().trim());
         }
         if (request.employmentType() != null) {
             existing.setEmploymentType(request.employmentType());

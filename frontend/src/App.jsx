@@ -19,15 +19,17 @@ import { AttendanceRequestsPage } from './pages/admin/AttendanceRequestsPage';
 import { LeavesAdminPage } from './pages/admin/LeavesAdminPage';
 import { MachineLogsPage } from './pages/admin/MachineLogsPage';
 import { BiometricPage } from './pages/admin/BiometricPage';
+import { PayslipsPage } from './pages/admin/PayslipsPage';
 import { HolidaysPage } from './pages/HolidaysPage';
 import { EmployeeDashboardPage } from './pages/employee/EmployeeDashboardPage';
 import { EmployeeProfilePage } from './pages/employee/EmployeeProfilePage';
 import { EmployeeAttendancePage } from './pages/employee/EmployeeAttendancePage';
 import { EmployeeLeavesPage } from './pages/employee/EmployeeLeavesPage';
+import { MyPayslipsPage } from './pages/employee/MyPayslipsPage';
 import { ChangePasswordPage } from './pages/employee/ChangePasswordPage';
 
 function isAdminPortalRole(role) {
-  return role === 'HR_ADMIN' || role === 'MANAGER' || role === 'DEPARTMENT_HEAD';
+  return role === 'HR_ADMIN' || role === 'MANAGER' || role === 'ACCOUNTS' || role === 'DEPARTMENT_HEAD';
 }
 
 function RequireRoles({ roles }) {
@@ -44,6 +46,7 @@ function HomeRedirect() {
   const { user, loading, isAuthenticated } = useAuth();
   if (loading) return <FullLoader />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user.role === 'ACCOUNTS') return <Navigate to="/admin/payslips" replace />;
   return <Navigate to={isAdminPortalRole(user.role) ? '/admin' : '/employee'} replace />;
 }
 
@@ -178,8 +181,8 @@ export default function App() {
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/login" element={<LoginPage />} />
 
-            {/* HR Admin, Manager & Department Head portal */}
-            <Route element={<RequireRoles roles={['HR_ADMIN', 'MANAGER', 'DEPARTMENT_HEAD']} />}>
+            {/* HR Admin, Manager, Accounts & Department Head portal */}
+            <Route element={<RequireRoles roles={['HR_ADMIN', 'MANAGER', 'ACCOUNTS', 'DEPARTMENT_HEAD']} />}>
               <Route path="/admin" element={<AppLayout variant="admin" />}>
                 <Route index element={<AdminDashboardPage />} />
                 <Route path="employees" element={<EmployeesPage />} />
@@ -190,9 +193,14 @@ export default function App() {
                 <Route path="attendance-requests" element={<AttendanceRequestsPage />} />
                 <Route path="leaves" element={<LeavesAdminPage />} />
                 <Route path="holidays" element={<HolidaysPage />} />
-                {/* Team Leader & Manager self-service leave application */}
+                {/* Payslip generation (Accounts & HR Admin) */}
+                <Route element={<RequireRoles roles={['ACCOUNTS', 'HR_ADMIN']} />}>
+                  <Route path="payslips" element={<PayslipsPage />} />
+                </Route>
+                {/* Team Leader & Manager self-service leave & payslips */}
                 <Route element={<RequireRoles roles={['DEPARTMENT_HEAD', 'MANAGER']} />}>
                   <Route path="my-leaves" element={<EmployeeLeavesPage />} />
+                  <Route path="my-payslips" element={<MyPayslipsPage />} />
                 </Route>
                 {/* HR Admin-only system pages (hidden from Manager & Team Leaders) */}
                 <Route element={<RequireRoles roles={['HR_ADMIN']} />}>
@@ -209,6 +217,7 @@ export default function App() {
                 <Route path="profile" element={<EmployeeProfilePage />} />
                 <Route path="attendance" element={<EmployeeAttendancePage />} />
                 <Route path="leaves" element={<EmployeeLeavesPage />} />
+                <Route path="payslips" element={<MyPayslipsPage />} />
                 <Route path="holidays" element={<HolidaysPage />} />
                 <Route path="password" element={<ChangePasswordPage />} />
               </Route>

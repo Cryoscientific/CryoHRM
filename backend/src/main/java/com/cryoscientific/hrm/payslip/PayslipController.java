@@ -1,0 +1,164 @@
+package com.cryoscientific.hrm.payslip;
+
+import com.cryoscientific.hrm.audit.AuditService;
+import com.cryoscientific.hrm.auth.UserPrincipal;
+import com.cryoscientific.hrm.common.ApiException;
+import com.cryoscientific.hrm.department.Department;
+import com.cryoscientific.hrm.department.DepartmentRepository;
+import com.cryoscientific.hrm.employee.Employee;
+import com.cryoscientific.hrm.employee.EmployeeRepository;
+import com.cryoscientific.hrm.employee.EmploymentType;
+import com.cryoscientific.hrm.leave.LeavePolicy;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Month;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+@RestController
+@RequiredArgsConstructor
+public class PayslipController {
+
+    private final PayslipRepository payslipRepository;
+    private final EmployeeRepository employeeRepository;
+    private final DepartmentRepository departmentRepository;
+    private final AuditService auditService;
+
+    public record GeneratePayslipRequest(
+            @NotBlank String employeeId,
+            @Min(2020) @Max(2100) int year,
+            @Min(1) @Max(12) int month,
+            @NotNull @DecimalMin("0.01") Double grossAmount,
+            LocalDate dateOfBirth,
+            String panNumber,
+            String uanNumber
+    ) {}
+
+    @PostMapping("/api/payslips")
+    public ResponseEntity<Payslip> generate(@Valid @RequestBody GeneratePayslipRequest req,
+                                            @AuthenticationPrincipal UserPrincipal actor) {
+        String empId = req.employeeId().trim().toUpperCase(Locale.ROOT);
+        Employee emp = employeeRepository.findByEmployeeId(empId)
+                .orElseThrow(() -> ApiException.notFound("Employee not found: " + empId));
+
+        // Save optional statutory details (PAN, UAN, DOB) back onto employee record so future payslips auto-fill
+        boolean empChanged = false;
+        if (req.dateOfBirth() != null) {
+            emp.setDateOfBirth(req.dateOfBirth());
+            empChanged = true;
+        }
+        if (req.panNumber() != null && !req.panNumber().isBlank()) {
+            emp.setPanNumber(req.panNumber().trim().toUpperCase(Locale.ROOT));
+            empChanged = true;
+        }
+        if (req.uanNumber() != null && !req.uanNumber().isBlank()) {
+            emp.setUanNumber(req.uanNumber().trim());
+            empChanged = true;
+        }
+        if (empChanged) {
+            emp.setUpdatedAt(Instant.now());
+            employeeRepository.save(emp);
+        }
+
+        boolean isIntern = LeavePolicy.isTraineeOrIntern(emp);
+        PayslipCalculator.Breakdown b = PayslipCalculator.calculate(req.grossAmount(), isIntern);
+
+        String deptName = "Unassigned";
+        if (emp.getDepartmentId() != null && !emp.getDepartmentId().isBlank()) {
+            deptName = departmentRepository.findById(emp.getDepartmentId())
+                    .map(Department::getName)
+                    .orElse("Unassigned");
+        }
+
+        String monthName = Month.of(req.month()).name();
+        String payPeriodLabel = monthName.charAt(0) + monthName.substring(1).toLowerCase(Locale.ROOT) + " " + req.year();
+        Instant now = Instant.now();
+
+        Payslip slip = payslipRepository.findByEmployeeIdAndYearAndMonth(empId, req.year(), req.month())
+                .orElseGet(() -> Payslip.builder()
+                        .employeeId(empId)
+                        .year(req.year())
+                        .month(req.month())
+                        .generatedAt(now)
+                        .build());
+
+        slip.setPayPeriodLabel(payPeriodLabel);
+        slip.setEmployeeName(emp.getFullName());
+        slip.setDesignation(emp.getDesignation() == null ? "Staff" : emp.getDesignation());
+        slip.setDepartmentName(deptName);
+        slip.setEmploymentType(isIntern ? EmploymentType.INTERN.name() : EmploymentType.FULL_TIME.name());
+        slip.setJoiningDate(emp.getJoiningDate());
+        slip.setDateOfBirth(emp.getDateOfBirth());
+        slip.setPanNumber(emp.getPanNumber());
+        slip.setUanNumber(emp.getUanNumber());
+        if (emp.getBankDetails() != null) {
+            slip.setBankName(emp.getBankDetails().getBankName());
+            slip.setBankAccountNumber(emp.getBankDetails().getAccountNumber());
+            slip.setBankIfscCode(emp.getBankDetails().getIfscCode());
+        }
+
+        slip.setGrossAmount(b.grossAmount());
+        slip.setBasicSalary(b.basicSalary());
+        slip.setDaAmount(b.daAmount());
+        slip.setHraAmount(b.hraAmount());
+        slip.setTotalEarnings(b.totalEarnings());
+        slip.setPfDeduction(b.pfDeduction());
+        slip.setTaxDeduction(b.taxDeduction());
+        slip.setTdsDeduction(b.tdsDeduction());
+        slip.setTotalDeductions(b.totalDeductions());
+        slip.setNetPay(b.netPay());
+        slip.setGeneratedByEmail(actor != null ? actor.email() : null);
+        slip.setUpdatedAt(now);
+
+        Payslip saved = payslipRepository.save(slip);
+        auditService.record(actor, "PAYSLIP_GENERATED", "payslips", saved.getId(),
+                Map.of("employeeId", empId, "period", payPeriodLabel, "netPay", saved.getNetPay()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
+    @GetMapping("/api/payslips")
+    public List<Payslip> listAll(@RequestParam(required = false) Integer year,
+                                 @RequestParam(required = false) Integer month) {
+        if (year != null && month != null) {
+            return payslipRepository.findByYearAndMonthOrderByEmployeeNameAsc(year, month);
+        }
+        return payslipRepository.findAllByOrderByYearDescMonthDescUpdatedAtDesc();
+    }
+
+    @GetMapping("/api/payslips/{id}")
+    public Payslip getById(@PathVariable String id) {
+        return payslipRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Payslip not found: " + id));
+    }
+
+    @DeleteMapping("/api/payslips/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        if (!payslipRepository.existsById(id)) {
+            throw ApiException.notFound("Payslip not found: " + id);
+        }
+        payslipRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/me/payslips")
+    public List<Payslip> myPayslips(@AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null || principal.employeeId() == null || principal.employeeId().isBlank()) {
+            return List.of();
+        }
+        return payslipRepository.findByEmployeeIdOrderByYearDescMonthDesc(
+                principal.employeeId().trim().toUpperCase(Locale.ROOT));
+    }
+}

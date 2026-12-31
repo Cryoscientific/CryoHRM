@@ -47,10 +47,23 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     @Value("${app.bootstrap.manager-password:Manager@Cryo}")
     private String managerPassword;
 
+    @Value("${app.bootstrap.accounts-enabled:true}")
+    private boolean accountsEnabled;
+
+    @Value("${app.bootstrap.accounts-username:accounts}")
+    private String accountsUsername;
+
+    @Value("${app.bootstrap.accounts-email:accounts@cryoscientific.com}")
+    private String accountsEmail;
+
+    @Value("${app.bootstrap.accounts-password:Accounts@Cryo}")
+    private String accountsPassword;
+
     @Override
     public void run(ApplicationArguments args) {
         bootstrapAdmin();
         bootstrapManager();
+        bootstrapAccounts();
     }
 
     private void bootstrapAdmin() {
@@ -101,5 +114,29 @@ public class AdminBootstrapRunner implements ApplicationRunner {
 
         userRepository.save(manager);
         log.info("Created separate MANAGER account '{}' ({}).", manager.getUsername(), manager.getEmail());
+    }
+
+    private void bootstrapAccounts() {
+        if (!accountsEnabled) {
+            return;
+        }
+        String cleanUsername = accountsUsername.trim().toLowerCase(Locale.ROOT);
+        String cleanEmail = accountsEmail.trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByUsername(cleanUsername) || userRepository.existsByEmail(cleanEmail)) {
+            return;
+        }
+
+        User accounts = User.builder()
+                .username(cleanUsername)
+                .email(cleanEmail)
+                .passwordHash(passwordEncoder.encode(accountsPassword))
+                .role(Role.ACCOUNTS)
+                .active(true)
+                .mustChangePassword(false)
+                .createdAt(Instant.now())
+                .build();
+
+        userRepository.save(accounts);
+        log.info("Created separate ACCOUNTS account '{}' ({}).", accounts.getUsername(), accounts.getEmail());
     }
 }

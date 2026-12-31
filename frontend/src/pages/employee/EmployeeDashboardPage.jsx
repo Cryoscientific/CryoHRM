@@ -11,6 +11,12 @@ function getTodayLocalStr() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+function getPrevMonthStartStr() {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
 export function EmployeeDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -165,15 +171,29 @@ export function EmployeeDashboardPage() {
       </div>
       <Modal open={raiseOpen} onClose={() => setRaiseOpen(false)} title="Raise Attendance Request">
         <form onSubmit={handleRaiseSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
-            <input
-              type="time"
-              required
-              className="input"
-              value={raiseForm.requestedLoginTime}
-              onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Date</label>
+              <input
+                type="date"
+                required
+                min={getPrevMonthStartStr()}
+                max={getTodayLocalStr()}
+                className="date-picker-blue"
+                value={raiseForm.date}
+                onChange={(e) => setRaiseForm({ ...raiseForm, date: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-cryo-900 mb-1">Login Time</label>
+              <input
+                type="time"
+                required
+                className="input"
+                value={raiseForm.requestedLoginTime}
+                onChange={(e) => setRaiseForm({ ...raiseForm, requestedLoginTime: e.target.value })}
+              />
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-cryo-900 mb-1">Reason</label>

@@ -55,6 +55,15 @@ public class AttendanceRaiseController {
         Employee emp = employeeRepository.findByEmployeeId(empId)
                 .orElseThrow(() -> ApiException.notFound("Employee profile not found: " + empId));
 
+        ZoneId zone = attendanceService.getOrgZone();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate earliestAllowed = today.minusMonths(1).withDayOfMonth(1);
+        if (req.date().isBefore(earliestAllowed) || req.date().isAfter(today)) {
+            throw ApiException.badRequest(
+                    "You can only raise attendance for dates in the current or previous month ("
+                            + earliestAllowed + " to " + today + ").");
+        }
+
         try {
             LocalTime.parse(req.requestedLoginTime().trim());
         } catch (Exception ex) {

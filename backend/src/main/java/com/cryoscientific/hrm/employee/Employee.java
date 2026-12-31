@@ -50,6 +50,11 @@ public class Employee {
     // Date-only (no timezone confusion)
     private LocalDate joiningDate;
 
+    // Optional payroll / statutory details (editable by HR Admin or Accounts)
+    private LocalDate dateOfBirth;
+    private String panNumber;
+    private String uanNumber;
+
     private EmploymentType employmentType;
 
     // References another Employee.employeeId (nullable for top-level leadership)

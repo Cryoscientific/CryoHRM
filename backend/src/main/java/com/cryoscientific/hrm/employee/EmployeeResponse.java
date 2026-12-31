@@ -20,6 +20,9 @@ public record EmployeeResponse(
         Address address,
         BankDetails bankDetails,
         String shiftId,
+        LocalDate dateOfBirth,
+        String panNumber,
+        String uanNumber,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -41,6 +44,9 @@ public record EmployeeResponse(
                 emp.getAddress(),
                 emp.getBankDetails(),
                 emp.getShiftId(),
+                emp.getDateOfBirth(),
+                emp.getPanNumber(),
+                emp.getUanNumber(),
                 emp.getCreatedAt(),
                 emp.getUpdatedAt()
         );

@@ -47,6 +47,11 @@ public record EmployeeRequest(
         BankDetails bankDetails,
 
         // Optional DeviceUser.id to link an available (unlinked) biometric machine ID when creating/updating
-        String machineUserRecordId
+        String machineUserRecordId,
+
+        // Optional payroll / statutory details
+        LocalDate dateOfBirth,
+        String panNumber,
+        String uanNumber
 ) {
 }
