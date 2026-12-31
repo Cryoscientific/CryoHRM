@@ -138,7 +138,7 @@ html.android-app .android-toast-stack {
     flex-direction: column !important;
     justify-content: space-between !important;
     box-sizing: border-box !important;
-    padding: 15mm 14mm 14mm 14mm !important;
+    background: #ffffff !important;
   }
   .payslip-print-area * {
     -webkit-print-color-adjust: exact !important;
@@ -196,7 +196,7 @@ html.android-app .android-toast-stack {
     margin: 0 !important;
     overflow: visible !important;
   }
-  .print-area,
+  .print-area:not(.payslip-print-area),
   .print-area .overflow-x-auto {
     width: 100% !important;
     max-width: 100% !important;
@@ -204,6 +204,13 @@ html.android-app .android-toast-stack {
     box-shadow: none !important;
     background: #ffffff !important;
     padding: 0 !important;
+    overflow: visible !important;
+  }
+  .payslip-print-area {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 16mm 14mm 14mm 14mm !important;
     overflow: visible !important;
   }
   .print-monthly-table {

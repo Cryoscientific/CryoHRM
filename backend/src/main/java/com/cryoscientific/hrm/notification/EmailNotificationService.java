@@ -14,8 +14,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Async email notification sender using Gmail SMTP (cloud.cryoscientific@gmail.com).
- * Safely acts as a no-op until MAIL_PASSWORD (Google App Password) is set in Render Environment.
+ * Async email notification sender.
+ * - General HRM notifications default sender: software@cryoscientific.com
+ * - Payslip notifications sender / reply-to: accounts@cryoscientific.com
+ * Safely acts as a no-op until MAIL_PASSWORD is set in Render Environment.
  */
 @Slf4j
 @Service
@@ -23,8 +25,11 @@ public class EmailNotificationService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${app.mail.from:cloud.cryoscientific@gmail.com}")
+    @Value("${app.mail.from:software@cryoscientific.com}")
     private String fromAddress;
+
+    @Value("${app.mail.accounts-from:accounts@cryoscientific.com}")
+    private String accountsFromAddress;
 
     @Value("${spring.mail.password:}")
     private String mailPassword;
@@ -49,11 +54,19 @@ public class EmailNotificationService {
         return fromAddress;
     }
 
+    public String getAccountsFromAddress() {
+        return accountsFromAddress;
+    }
+
     public String getLastError() {
         return lastError;
     }
 
     public void sendAsync(Collection<String> recipients, String subject, String body) {
+        sendAsyncFrom(fromAddress, recipients, subject, body);
+    }
+
+    public void sendAsyncFrom(String senderOverride, Collection<String> recipients, String subject, String body) {
         if (!isEnabled()) {
             return;
         }
@@ -69,17 +82,21 @@ public class EmailNotificationService {
         if (clean.isEmpty()) {
             return;
         }
+        String effectiveFrom = (senderOverride != null && !senderOverride.isBlank() && senderOverride.contains("@"))
+                ? senderOverride.trim()
+                : fromAddress;
         executor.submit(() -> {
             for (String to : clean) {
                 try {
                     SimpleMailMessage msg = new SimpleMailMessage();
-                    msg.setFrom(fromAddress);
+                    msg.setFrom(effectiveFrom);
+                    msg.setReplyTo(effectiveFrom);
                     msg.setTo(to);
                     msg.setSubject("CryoHRM — " + subject);
                     msg.setText(body + "\n\n—\nCryoHRM · CryoScientific Systems Pvt. Ltd.\nhttps://cryohr.com");
                     mailSender.send(msg);
                     lastError = null;
-                    log.info("[MAIL] Sent '{}' to {}", subject, to);
+                    log.info("[MAIL] Sent '{}' from {} to {}", subject, effectiveFrom, to);
                 } catch (Exception ex) {
                     lastError = ex.getClass().getSimpleName() + ": " + ex.getMessage();
                     log.warn("[MAIL] Failed sending '{}' to {}: {}", subject, to, lastError);
