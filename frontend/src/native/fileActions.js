@@ -41,7 +41,7 @@ export function printReportPage(jobName = 'CryoHRM_Attendance_Report', orientati
     const style = document.createElement('style');
     style.id = styleId;
     style.media = 'print';
-    style.textContent = '@page { size: A4 portrait; margin: 12mm; }';
+    style.textContent = '@page { size: A4 portrait; margin: 0; }';
     document.head.appendChild(style);
     const cleanup = () => {
       style.remove();

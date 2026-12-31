@@ -128,17 +128,17 @@ html.android-app .android-toast-stack {
   }
   @page payslip {
     size: A4 portrait;
-    margin: 12mm;
+    margin: 0;
   }
   .payslip-print-area {
     page: payslip;
     width: 100% !important;
-    min-height: 268mm !important;
+    min-height: 295mm !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
     box-sizing: border-box !important;
-    padding: 4mm 2mm !important;
+    padding: 15mm 14mm 14mm 14mm !important;
   }
   .payslip-print-area * {
     -webkit-print-color-adjust: exact !important;

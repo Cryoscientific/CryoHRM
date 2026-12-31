@@ -58,26 +58,31 @@ public class PayslipController {
         Employee emp = employeeRepository.findByEmployeeId(empId)
                 .orElseThrow(() -> ApiException.notFound("Employee not found: " + empId));
 
-        // Save optional statutory details (PAN, UAN, DOB) back onto employee record so future payslips auto-fill
+        // Save optional statutory details (PAN, UAN, PF, Location, DOB) back onto employee record.
+        // Blank strings intentionally clear the field so deleted entries stay blank in future payslips.
         boolean empChanged = false;
         if (req.dateOfBirth() != null) {
             emp.setDateOfBirth(req.dateOfBirth());
             empChanged = true;
         }
-        if (req.panNumber() != null && !req.panNumber().isBlank()) {
-            emp.setPanNumber(req.panNumber().trim().toUpperCase(Locale.ROOT));
+        if (req.panNumber() != null) {
+            String cleaned = req.panNumber().trim().toUpperCase(Locale.ROOT);
+            emp.setPanNumber(cleaned.isEmpty() ? null : cleaned);
             empChanged = true;
         }
-        if (req.uanNumber() != null && !req.uanNumber().isBlank()) {
-            emp.setUanNumber(req.uanNumber().trim());
+        if (req.uanNumber() != null) {
+            String cleaned = req.uanNumber().trim();
+            emp.setUanNumber(cleaned.isEmpty() ? null : cleaned);
             empChanged = true;
         }
-        if (req.pfNumber() != null && !req.pfNumber().isBlank()) {
-            emp.setPfNumber(req.pfNumber().trim().toUpperCase(Locale.ROOT));
+        if (req.pfNumber() != null) {
+            String cleaned = req.pfNumber().trim().toUpperCase(Locale.ROOT);
+            emp.setPfNumber(cleaned.isEmpty() ? null : cleaned);
             empChanged = true;
         }
-        if (req.workLocation() != null && !req.workLocation().isBlank()) {
-            emp.setWorkLocation(req.workLocation().trim());
+        if (req.workLocation() != null) {
+            String cleaned = req.workLocation().trim();
+            emp.setWorkLocation(cleaned.isEmpty() ? null : cleaned);
             empChanged = true;
         }
         if (empChanged) {
@@ -117,7 +122,7 @@ public class PayslipController {
         slip.setPanNumber(emp.getPanNumber());
         slip.setUanNumber(emp.getUanNumber());
         slip.setPfNumber(emp.getPfNumber());
-        slip.setWorkLocation(emp.getWorkLocation() != null && !emp.getWorkLocation().isBlank() ? emp.getWorkLocation() : "Chennai");
+        slip.setWorkLocation(emp.getWorkLocation());
         double defaultDays = java.time.YearMonth.of(req.year(), req.month()).lengthOfMonth();
         slip.setPayDays(req.payDays() != null ? req.payDays() : defaultDays);
         slip.setComputerGenerated(req.computerGenerated() == null || req.computerGenerated());

@@ -37,6 +37,7 @@ function RequireRoles({ roles }) {
   if (loading) return <FullLoader />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!roles.includes(user.role)) {
+    if (user.role === 'ACCOUNTS') return <Navigate to="/admin/payslips" replace />;
     return <Navigate to={isAdminPortalRole(user.role) ? '/admin' : '/employee'} replace />;
   }
   return <Outlet />;
@@ -184,15 +185,18 @@ export default function App() {
             {/* HR Admin, Manager, Accounts & Department Head portal */}
             <Route element={<RequireRoles roles={['HR_ADMIN', 'MANAGER', 'ACCOUNTS', 'DEPARTMENT_HEAD']} />}>
               <Route path="/admin" element={<AppLayout variant="admin" />}>
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="employees" element={<EmployeesPage />} />
-                <Route path="employees/:employeeId" element={<EmployeeDetailPage />} />
-                <Route path="departments" element={<DepartmentsPage />} />
-                <Route path="departments/:id" element={<DepartmentDetailPage />} />
                 <Route path="attendance" element={<AttendancePage />} />
-                <Route path="attendance-requests" element={<AttendanceRequestsPage />} />
-                <Route path="leaves" element={<LeavesAdminPage />} />
                 <Route path="holidays" element={<HolidaysPage />} />
+                {/* Management-only pages (blocked for ACCOUNTS) */}
+                <Route element={<RequireRoles roles={['HR_ADMIN', 'MANAGER', 'DEPARTMENT_HEAD']} />}>
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route path="employees" element={<EmployeesPage />} />
+                  <Route path="employees/:employeeId" element={<EmployeeDetailPage />} />
+                  <Route path="departments" element={<DepartmentsPage />} />
+                  <Route path="departments/:id" element={<DepartmentDetailPage />} />
+                  <Route path="attendance-requests" element={<AttendanceRequestsPage />} />
+                  <Route path="leaves" element={<LeavesAdminPage />} />
+                </Route>
                 {/* Payslip generation (Accounts & HR Admin) */}
                 <Route element={<RequireRoles roles={['ACCOUNTS', 'HR_ADMIN']} />}>
                   <Route path="payslips" element={<PayslipsPage />} />

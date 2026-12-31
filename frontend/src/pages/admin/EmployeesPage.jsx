@@ -423,7 +423,7 @@ export function EmployeesPage() {
                               {acct ? (
                                 <div className="space-y-0.5">
                                   <span className="text-xs text-emerald-700 font-semibold block">{acct.username}</span>
-                                  <StatusBadge value={acct.role} />
+                                  <StatusBadge value={acct.role === 'EMPLOYEE' && e.employmentType === 'INTERN' ? 'INTERN' : acct.role} />
                                 </div>
                               ) : (
                                 <button type="button" onClick={() => { setAcctTarget(e); setAcctForm({ username: e.fullName.toLowerCase(), password: '', role: 'EMPLOYEE' }); }}

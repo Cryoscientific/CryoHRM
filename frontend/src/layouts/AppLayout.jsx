@@ -38,7 +38,7 @@ const MANAGER_VIEW_NAV = [
 
 const ACCOUNTS_NAV = [
   { to: '/admin/payslips', label: 'Payslips', icon: Receipt },
-  { to: '/admin/employees', label: 'Employees', icon: Users },
+  { to: '/admin/attendance', label: 'Attendance', icon: Clock },
   { to: '/admin/holidays', label: 'Holidays', icon: CalendarPlus },
 ];
 

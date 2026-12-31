@@ -103,7 +103,7 @@ export function PayslipViewModal({ payslip, onClose }) {
               <InfoRow label="Bank Name" value={payslip.bankName || '—'} />
               <InfoRow label="Date of Joining" value={formatDate(payslip.joiningDate)} />
               <InfoRow label="Bank A/c No." value={payslip.bankAccountNumber || '—'} />
-              <InfoRow label="Location" value={payslip.workLocation || 'Chennai'} />
+              <InfoRow label="Location" value={payslip.workLocation || '—'} />
               <InfoRow label="Pay Days" value={payslip.payDays != null ? Number(payslip.payDays).toFixed(1) : '—'} />
             </div>
 
