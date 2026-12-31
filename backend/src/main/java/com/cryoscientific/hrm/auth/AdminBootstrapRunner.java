@@ -53,7 +53,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     @Value("${app.bootstrap.accounts-username:accounts}")
     private String accountsUsername;
 
-    @Value("${app.bootstrap.accounts-email:accounts@cryoscientific.com}")
+    @Value("${app.bootstrap.accounts-email:cloud.cryoscientific@gmail.com}")
     private String accountsEmail;
 
     @Value("${app.bootstrap.accounts-password:Accounts@Cryo}")
