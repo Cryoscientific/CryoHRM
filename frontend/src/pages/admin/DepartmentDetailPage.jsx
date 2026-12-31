@@ -11,6 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { Modal, PageLoader, Badge, StatCard, EmptyState } from '../../components/Ui';
 import { ReportHeader, COMPANY_NAME, COMPANY_ADDRESS } from '../../components/ReportHeader';
+import { EmployeeSearchSelect } from '../../components/EmployeeSearchSelect';
 import { downloadCsvFile, printReportPage } from '../../native/fileActions';
 
 function defaultRange() {
@@ -320,35 +321,26 @@ export function DepartmentDetailPage() {
             <label htmlFor="detailHeadId" className="block text-sm font-medium text-cryo-900 mb-1">
               Team Leader ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Department Head)</span>
             </label>
-            <input
-              id="detailHeadId"
-              list="dept-detail-emp-options"
-              className="input font-mono uppercase"
-              placeholder="Leave blank to unassign (e.g., CSS-001)"
+            <EmployeeSearchSelect
+              employees={allEmployees}
               value={leadForm.headEmployeeId}
-              onChange={(e) => setLeadForm({ ...leadForm, headEmployeeId: e.target.value })}
+              onChange={(val) => setLeadForm({ ...leadForm, headEmployeeId: val })}
+              placeholder="Type team leader name or ID..."
+              showInternTag={false}
             />
           </div>
           <div>
             <label htmlFor="detailManagerId" className="block text-sm font-medium text-cryo-900 mb-1">
               Manager ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Manager)</span>
             </label>
-            <input
-              id="detailManagerId"
-              list="dept-detail-emp-options"
-              className="input font-mono uppercase"
-              placeholder="Leave blank to unassign (e.g., CSS-002)"
+            <EmployeeSearchSelect
+              employees={allEmployees}
               value={leadForm.managerEmployeeId}
-              onChange={(e) => setLeadForm({ ...leadForm, managerEmployeeId: e.target.value })}
+              onChange={(val) => setLeadForm({ ...leadForm, managerEmployeeId: val })}
+              placeholder="Type manager name or ID..."
+              showInternTag={false}
             />
           </div>
-          <datalist id="dept-detail-emp-options">
-            {allEmployees.map((emp) => (
-              <option key={emp.id} value={emp.employeeId}>
-                {emp.fullName} ({emp.designation || 'Staff'})
-              </option>
-            ))}
-          </datalist>
           <p className="text-xs text-slate-500">
             Leave approval order: <strong>Team Leader (Step 1)</strong> → <strong>Manager (Step 2)</strong>.
           </p>

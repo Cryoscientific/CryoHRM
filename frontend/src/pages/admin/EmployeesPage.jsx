@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { Modal, PageLoader, EmptyState, StatusBadge, Badge, formatDateTime } from '../../components/Ui';
+import { EmployeeSearchSelect } from '../../components/EmployeeSearchSelect';
 
 const EMPTY_EMP = {
   employeeId: '', fullName: '', email: '', phone: '', departmentId: '', designation: '',
@@ -648,16 +649,13 @@ export function EmployeesPage() {
             <div><label className="block text-sm font-medium text-slate-700 mb-1">Designation</label>
               <input className="input" placeholder="Staff" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} /></div>
             <div><label className="block text-sm font-medium text-slate-700 mb-1">Manager <span className="text-xs text-slate-400 font-normal">(auto-granted view-all Manager access)</span></label>
-              <select className="input" value={form.reportingManagerId} onChange={(e) => setForm({ ...form, reportingManagerId: e.target.value })}>
-                <option value="">— Select Manager (optional) —</option>
-                {employees
-                  .filter((emp) => !editingId || emp.id !== editingId)
-                  .map((emp) => (
-                    <option key={emp.employeeId} value={emp.employeeId}>
-                      {emp.fullName} ({emp.employeeId})
-                    </option>
-                  ))}
-              </select></div>
+              <EmployeeSearchSelect
+                employees={employees.filter((emp) => !editingId || emp.id !== editingId)}
+                value={form.reportingManagerId}
+                onChange={(val) => setForm({ ...form, reportingManagerId: val })}
+                placeholder="Type manager name or ID..."
+                showInternTag={false}
+              /></div>
             <div><label className="block text-sm font-medium text-slate-700 mb-1">Employment Type</label>
               <select className="input" value={form.employmentType} onChange={(e) => setForm({ ...form, employmentType: e.target.value })}>
                 <option value="FULL_TIME">Employee (Full Time)</option>
@@ -715,10 +713,13 @@ export function EmployeesPage() {
       <Modal open={Boolean(linkTarget)} onClose={() => setLinkTarget(null)} title={`Link Terminal PIN ${linkTarget?.deviceUserId}`}>
         <form onSubmit={handleLinkExisting} className="space-y-4">
           <p className="text-sm text-slate-600">Select an existing employee for <strong>{linkTarget?.deviceUserName || `PIN ${linkTarget?.deviceUserId}`}</strong> on terminal <span className="font-mono">{linkTarget?.deviceSerialNumber}</span>.</p>
-          <select required className="input" value={linkEmpId} onChange={(e) => setLinkEmpId(e.target.value)}>
-            <option value="">Select Employee</option>
-            {employees.map((e) => <option key={e.id} value={e.employeeId}>{e.employeeId} — {e.fullName}</option>)}
-          </select>
+          <EmployeeSearchSelect
+            employees={employees}
+            value={linkEmpId}
+            onChange={setLinkEmpId}
+            required
+            placeholder="Type employee name or ID..."
+          />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setLinkTarget(null)} className="btn-secondary">Cancel</button>
             <button type="submit" className="btn-primary">Link Employee</button>

@@ -4,6 +4,7 @@ import { biometricApi, employeeApi } from '../../api/services';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { Modal, PageLoader, EmptyState, StatusBadge, formatDateTime } from '../../components/Ui';
+import { EmployeeSearchSelect } from '../../components/EmployeeSearchSelect';
 
 export function BiometricPage() {
   const [tab, setTab] = useState('devices');
@@ -315,10 +316,13 @@ export function BiometricPage() {
       <Modal open={Boolean(mapTarget)} onClose={() => setMapTarget(null)} title={`Map Device User ID: ${mapTarget?.deviceUserId}`}>
         <form onSubmit={handleMap} className="space-y-4">
           <p className="text-sm text-slate-600">Select the internal CryoHRM employee for terminal <strong>{mapTarget?.deviceSerialNumber}</strong>. Existing unlinked logs for this user ID will be reconciled automatically.</p>
-          <select required className="input" value={selectedEmpId} onChange={(e) => setSelectedEmpId(e.target.value)}>
-            <option value="">Select Employee</option>
-            {employees.map((e) => <option key={e.id} value={e.employeeId}>{e.employeeId} — {e.fullName}</option>)}
-          </select>
+          <EmployeeSearchSelect
+            employees={employees}
+            value={selectedEmpId}
+            onChange={setSelectedEmpId}
+            required
+            placeholder="Type employee name or ID..."
+          />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setMapTarget(null)} className="btn-secondary">Cancel</button>
             <button type="submit" className="btn-primary">Save Mapping</button>

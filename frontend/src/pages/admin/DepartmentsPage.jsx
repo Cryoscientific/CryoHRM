@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { Modal, PageLoader, EmptyState, StatusBadge, Badge } from '../../components/Ui';
+import { EmployeeSearchSelect } from '../../components/EmployeeSearchSelect';
 
 export function DepartmentsPage() {
   const { isHrAdmin, isManager } = useAuth();
@@ -187,21 +188,13 @@ export function DepartmentsPage() {
             <label htmlFor="deptLead" className="block text-sm font-medium text-cryo-900 mb-1">
               Department Lead ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Department Head)</span>
             </label>
-            <input
-              id="deptLead"
-              list="dept-lead-options"
-              className="input font-mono uppercase"
-              placeholder="Select or enter Employee ID (e.g., CSS-001)"
+            <EmployeeSearchSelect
+              employees={employees}
               value={form.headEmployeeId}
-              onChange={(e) => setForm({ ...form, headEmployeeId: e.target.value })}
+              onChange={(val) => setForm({ ...form, headEmployeeId: val })}
+              placeholder="Type team lead name or ID..."
+              showInternTag={false}
             />
-            <datalist id="dept-lead-options">
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.employeeId}>
-                  {emp.fullName} ({emp.designation || 'Staff'})
-                </option>
-              ))}
-            </datalist>
             <p className="mt-1 text-xs text-slate-500">
               This employee will automatically get <strong>Department Head</strong> access to view their department's team, attendance, and Step 1 leave approvals.
             </p>
@@ -210,13 +203,12 @@ export function DepartmentsPage() {
             <label htmlFor="deptManager" className="block text-sm font-medium text-cryo-900 mb-1">
               Department Manager ID <span className="text-xs text-slate-500 font-normal">(auto-promotes to Manager)</span>
             </label>
-            <input
-              id="deptManager"
-              list="dept-lead-options"
-              className="input font-mono uppercase"
-              placeholder="Select or enter Manager Employee ID (e.g., CSS-002)"
+            <EmployeeSearchSelect
+              employees={employees}
               value={form.managerEmployeeId}
-              onChange={(e) => setForm({ ...form, managerEmployeeId: e.target.value })}
+              onChange={(val) => setForm({ ...form, managerEmployeeId: val })}
+              placeholder="Type manager name or ID..."
+              showInternTag={false}
             />
             <p className="mt-1 text-xs text-slate-500">
               A Manager can be assigned to one or more departments to view their stats and give final (Step 2) leave approval after the Team Leader.

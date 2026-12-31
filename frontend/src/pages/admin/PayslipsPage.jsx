@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { Modal, PageLoader, EmptyState, Badge, formatDate, formatTime, formatMinutes } from '../../components/Ui';
 import { PayslipViewModal } from '../../components/PayslipViewModal';
+import { EmployeeSearchSelect } from '../../components/EmployeeSearchSelect';
 
 function formatInr(amount) {
   return `₹${Number(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -282,18 +283,13 @@ export function PayslipsPage() {
                 <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">
                   Select Employee
                 </label>
-                <select
-                  className="input"
+                <EmployeeSearchSelect
+                  employees={employees}
                   value={viewEmpId}
-                  onChange={(e) => setViewEmpId(e.target.value)}
-                >
-                  <option value="">All Employees</option>
-                  {employees.map((e) => (
-                    <option key={e.id} value={e.employeeId}>
-                      {e.employeeId} — {e.fullName} {isInternEmployee(e) ? '(Intern)' : ''}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setViewEmpId}
+                  allOptionLabel="All Employees"
+                  placeholder="Type employee name or ID..."
+                />
               </div>
               <div className="flex flex-wrap items-center gap-6 text-xs">
                 <div>
@@ -384,19 +380,13 @@ export function PayslipsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Employee</label>
-            <select
-              required
-              className="input"
+            <EmployeeSearchSelect
+              employees={employees}
               value={form.employeeId}
-              onChange={(e) => handleSelectEmployee(e.target.value)}
-            >
-              <option value="">Select Employee</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.employeeId}>
-                  {e.employeeId} — {e.fullName} {isInternEmployee(e) ? '(Intern)' : ''}
-                </option>
-              ))}
-            </select>
+              onChange={handleSelectEmployee}
+              required
+              placeholder="Type employee name or ID..."
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Pay Month</label>
